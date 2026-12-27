@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" href="/api/static/icon/settings.png"/>
+    <title>车机设置 - 弦月UGV</title>
+    <link rel="stylesheet" href="/dist/css/web_settings.css">
+    <link rel="stylesheet" href="/dist/css/icons.css">
+    <script src="/dist/js/icons.js"></script>
+</head>
+<body>
+<a href="javascript:window.close()" class="back-btn" title="返回"><svg class="icon"><use href="/dist/assets/icons.svg#back"></use></svg></a>
+<div class="sidebar">
+    <div class="sidebar-title">
+        <img src="/api/static/icon/settings.png" width="20" height="20">&nbsp;设置
+    </div>
+    <ul class="sidebar-menu">
+        <li class="sidebar-item active" data-page="network">
+            <span class="icon"><svg class="icon"><use href="/dist/assets/icons.svg#link"></use></svg></span><span>网络连接</span>
+        </li>
+        <li class="sidebar-item" data-page="vehicle">
+            <span class="icon"><svg class="icon"><use href="/dist/assets/icons.svg#car"></use></svg></span><span>车辆控制</span>
+        </li>
+        <li class="sidebar-item" data-page="adas">
+            <span class="icon"><svg class="icon"><use href="/dist/assets/icons.svg#radar"></use></svg></span><span>辅助驾驶</span>
+        </li>
+        <li class="sidebar-item" data-page="voice_ai">
+            <span class="icon"><svg class="icon"><use href="/dist/assets/icons.svg#mic"></use></svg></span><span>语音交互</span>
+        </li>
+        <li class="sidebar-item" data-page="ai_model">
+            <span class="icon"><svg class="icon"><use href="/dist/assets/icons.svg#bot"></use></svg></span><span>AI大模型</span>
+        </li>
+        <li class="sidebar-item" data-page="smart_home">
+            <span class="icon"><svg class="icon"><use href="/dist/assets/icons.svg#home"></use></svg></span><span>智能家居</span>
+        </li>
+        <li class="sidebar-item" data-page="remote">
+            <span class="icon"><svg class="icon"><use href="/dist/assets/icons.svg#chat"></use></svg></span><span>远程控车</span>
+        </li>
+        <li class="sidebar-item" data-page="other_setting">
+            <span class="icon"><svg class="icon"><use href="/dist/assets/icons.svg#sliders"></use></svg></span><span>其他设置</span>
+        </li>
+        <li class="sidebar-item" data-page="system">
+            <span class="icon"><svg class="icon"><use href="/dist/assets/icons.svg#settings"></use></svg></span><span>系统信息</span>
+        </li>
+    </ul>
+    <div style="padding: 16px 24px; border-top: 1px solid #e5e5e7;">
+        <button id="saveAllSettings" class="save-btn"><svg class="icon"><use href="/dist/assets/icons.svg#save"></use></svg> 保存设置</button>
+    </div>
+</div>
+<div class="content">
+    <div class="content-page active" id="network">
+        <div class="content-section">
+            <div class="section-title"><svg class="icon"><use href="/dist/assets/icons.svg#wifi-4"></use></svg> 无线网络 (WLAN)</div>
+            <div class="setting-card">
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">WLAN开关</div></div>
+                    <div class="setting-item-value"><div class="toggle-switch" id="wifi_switch"></div></div>
+                </div>
+                <div class="setting-item" id="wifi_detail_trigger" style="cursor:pointer;">
+                    <div class="setting-item-left"><div class="setting-item-title">WLAN详情</div></div>
+                    <div class="setting-item-value"><span class="arrow">></span></div>
+                </div>
+            </div>
+        </div>
+        <div class="content-section">
+            <div class="section-title"><svg class="icon"><use href="/dist/assets/icons.svg#bluetooth"></use></svg> 蓝牙</div>
+            <div class="setting-card">
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">蓝牙开关</div></div>
+                    <div class="setting-item-value"><div class="toggle-switch" id="bt_switch"></div></div>
+                </div>
+                <div class="setting-item" id="bluetooth_detail_trigger" style="cursor:pointer;">
+                    <div class="setting-item-left"><div class="setting-item-title">蓝牙详情</div></div>
+                    <div class="setting-item-value">
+                        <span id="bluetooth-status-text">检测中... <span class="arrow">></span></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="content-section">
+            <div class="section-title"><svg class="icon"><use href="/dist/assets/icons.svg#globe"></use></svg> 网络参数</div>
+            <div class="setting-card">
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">网关IP地址</div></div>
+                    <div class="setting-item-value">
+                        <input type="text" id="router_ip" class="setting-input">
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">无线网卡编号</div></div>
+                    <div class="setting-item-value">
+                        <input type="number" id="net_num" class="setting-input" min="0" max="10">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="content-page" id="vehicle">
+        <div class="content-section">
+            <div class="section-title"><svg class="icon"><use href="/dist/assets/icons.svg#car"></use></svg> 驾驶模式与传感器</div>
+            <div class="setting-card">
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">驾驶模式</div></div>
+                    <div class="setting-item-value">
+                        <select id="drive_mode" class="setting-select">
+                            <option value="eco">经济模式</option>
+                            <option value="comfort">舒适模式</option>
+                            <option value="sport">运动模式</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">传感器模式</div></div>
+                    <div class="setting-item-value">
+                        <select id="sensor_mode" class="setting-select">
+                            <option value="simu">模拟</option>
+                            <option value="real">真实</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="content-section">
+            <div class="section-title"><svg class="icon"><use href="/dist/assets/icons.svg#wheel"></use></svg> 底盘与运动</div>
+            <div class="setting-card">
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">UGV小车端口</div></div>
+                    <div class="setting-item-value">
+                        <input type="text" id="ugv_robot_port" class="setting-input">
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">默认移动挡位</div></div>
+                    <div class="setting-item-value">
+                        <select id="ugv_move_gear" class="setting-select">
+                            <option value="1">1挡</option>
+                            <option value="2">2挡</option>
+                            <option value="3">3挡</option>
+                            <option value="4">4挡</option>
+                            <option value="5">5挡</option>
+                            <option value="6">6挡</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">默认旋转挡位</div></div>
+                    <div class="setting-item-value">
+                        <select id="ugv_rotate_gear" class="setting-select">
+                            <option value="1">1挡</option>
+                            <option value="2">2挡</option>
+                            <option value="3">3挡</option>
+                            <option value="4">4挡</option>
+                            <option value="5">5挡</option>
+                            <option value="6">6挡</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="content-section">
+            <div class="section-title"><svg class="icon"><use href="/dist/assets/icons.svg#volume"></use></svg> 车辆音效</div>
+            <div class="setting-card">
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">行车播报开关</div></div>
+                    <div class="setting-item-value"><div class="toggle-switch" id="drive_voice_switch"></div></div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">模拟声浪开关</div></div>
+                    <div class="setting-item-value"><div class="toggle-switch" id="engine_sound_switch"></div></div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">倒车提示音开关</div></div>
+                    <div class="setting-item-value"><div class="toggle-switch" id="reverse_beep_switch"></div></div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">启动欢迎音开关</div></div>
+                    <div class="setting-item-value"><div class="toggle-switch" id="welcome_sound_switch"></div></div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">交互音效开关</div></div>
+                    <div class="setting-item-value"><div class="toggle-switch" id="ui_sound_switch"></div></div>
+                </div>
+            </div>
+        </div>
+        <div class="content-section">
+            <div class="section-title"><svg class="icon"><use href="/dist/assets/icons.svg#shield"></use></svg> 哨兵模式</div>
+            <div class="setting-card">
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">哨兵模式开关</div></div>
+                    <div class="setting-item-value"><div class="toggle-switch" id="sentinel_switch"></div></div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">拍照最小间隔(秒)</div></div>
+                    <div class="setting-item-value">
+                        <input type="number" id="sentinel_interval" class="setting-input" min="5" step="1">
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">触发阈值</div></div>
+                    <div class="setting-item-value">
+                        <input type="number" id="sentinel_min_height_ratio" class="setting-input" min="0" max="1" step="0.05">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="content-page" id="adas">
+        <div class="content-section">
+            <div class="section-title"><svg class="icon"><use href="/dist/assets/icons.svg#eye"></use></svg> 视觉感知</div>
+            <div class="setting-card">
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">前置摄像头编号</div></div>
+                    <div class="setting-item-value">
+                        <input type="number" id="cam_num" class="setting-input" min="0" max="10">
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">前置摄像头开关</div></div>
+                    <div class="setting-item-value"><div class="toggle-switch" id="cam_switch"></div></div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">后置摄像头编号</div></div>
+                    <div class="setting-item-value">
+                        <input type="number" id="rear_cam_num" class="setting-input" min="0" max="10">
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">后置摄像头开关</div></div>
+                    <div class="setting-item-value"><div class="toggle-switch" id="rear_cam_switch"></div></div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">前置视觉雷达开关</div></div>
+                    <div class="setting-item-value"><div class="toggle-switch" id="vision_radar_switch"></div></div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">后置视觉雷达开关</div></div>
+                    <div class="setting-item-value"><div class="toggle-switch" id="rear_vision_radar_switch"></div></div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">视觉识别模型</div></div>
+                    <div class="setting-item-value" style="flex:1;">
+                        <input type="text" id="yolo_model_path" class="setting-input" style="width:100%;">
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="content-section">
+            <div class="section-title"><svg class="icon"><use href="/dist/assets/icons.svg#radar"></use></svg> 激光雷达与定位</div>
+            <div class="setting-card">
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">激光雷达开关</div></div>
+                    <div class="setting-item-value"><div class="toggle-switch" id="lidar_switch"></div></div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">激光雷达端口</div></div>
+                    <div class="setting-item-value">
+                        <input type="text" id="lidar_port" class="setting-input">
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">卫星定位开关</div></div>
+                    <div class="setting-item-value"><div class="toggle-switch" id="gnss_switch"></div></div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">卫星定位端口</div></div>
+                    <div class="setting-item-value">
+                        <input type="text" id="gnss_port" class="setting-input">
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="content-section">
+            <div class="section-title"><svg class="icon"><use href="/dist/assets/icons.svg#shield"></use></svg> 前向主动安全</div>
+            <div class="setting-card">
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">自动紧急制动(AEB)开关</div></div>
+                    <div class="setting-item-value"><div class="toggle-switch" id="aeb_switch"></div></div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">AEB 截图功能开关</div></div>
+                    <div class="setting-item-value"><div class="toggle-switch" id="aeb_snapshot_switch"></div></div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">AEB视觉雷达阈值</div></div>
+                    <div class="setting-item-value">
+                        <input type="number" id="aeb_threshold_vision_radar" class="setting-input" min="0" max="1" step="0.05">
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">AEB激光雷达阈值(mm)</div></div>
+                    <div class="setting-item-value">
+                        <input type="number" id="aeb_threshold_lidar" class="setting-input" min="0" step="100">
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">前向碰撞预警(FCW)开关</div></div>
+                    <div class="setting-item-value"><div class="toggle-switch" id="fcw_switch"></div></div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">FCW视觉雷达阈值</div></div>
+                    <div class="setting-item-value">
+                        <input type="number" id="fcw_threshold_vision_radar" class="setting-input" min="0" max="1" step="0.05">
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">FCW激光雷达阈值(mm)</div></div>
+                    <div class="setting-item-value">
+                        <input type="number" id="fcw_threshold_lidar" class="setting-input" min="0" step="100">
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="content-section">
+            <div class="section-title"><svg class="icon"><use href="/dist/assets/icons.svg#back"></use></svg> 后向主动安全</div>
+            <div class="setting-card">
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">后向AEB开关</div></div>
+                    <div class="setting-item-value"><div class="toggle-switch" id="rear_aeb_switch"></div></div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">后向AEB视觉阈值</div></div>
+                    <div class="setting-item-value">
+                        <input type="number" id="rear_aeb_threshold_vision_radar" class="setting-input" min="0" max="1" step="0.05">
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">后向碰撞预警开关</div></div>
+                    <div class="setting-item-value"><div class="toggle-switch" id="rear_rcw_switch"></div></div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">后向碰撞预警视觉阈值</div></div>
+                    <div class="setting-item-value">
+                        <input type="number" id="rear_rcw_threshold_vision_radar" class="setting-input" min="0" max="1" step="0.05">
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="content-section">
+            <div class="section-title"><svg class="icon"><use href="/dist/assets/icons.svg#rocket"></use></svg> 巡航与识别</div>
+            <div class="setting-card">
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">ACC视觉雷达阈值</div></div>
+                    <div class="setting-item-value">
+                        <input type="number" id="acc_threshold_vision_radar" class="setting-input" min="0" max="1" step="0.05">
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">ACC激光雷达阈值(mm)</div></div>
+                    <div class="setting-item-value">
+                        <input type="number" id="acc_threshold_lidar" class="setting-input" min="0" step="100">
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">交通标志识别(TSR)开关</div></div>
+                    <div class="setting-item-value"><div class="toggle-switch" id="tsr_switch"></div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="content-page" id="voice_ai">
+        <div class="content-section">
+            <div class="section-title"><svg class="icon"><use href="/dist/assets/icons.svg#mic"></use></svg> 语音识别 (ASR)</div>
+            <div class="setting-card">
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">麦克风编号</div></div>
+                    <div class="setting-item-value">
+                        <input type="number" id="mic_num" class="setting-input" min="0" max="10">
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">语音唤醒开关</div></div>
+                    <div class="setting-item-value"><div class="toggle-switch" id="voice_switch"></div></div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">声纹识别开关</div></div>
+                    <div class="setting-item-value"><div class="toggle-switch" id="voiceprint_switch"></div></div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">唤醒词</div></div>
+                    <div class="setting-item-value">
+                        <input type="text" id="wake_word" class="setting-input">
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">助手名称</div></div>
+                    <div class="setting-item-value">
+                        <input type="text" id="asst_name" class="setting-input">
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="content-section">
+            <div class="section-title"><svg class="icon"><use href="/dist/assets/icons.svg#speech"></use></svg> 语音合成 (TTS) · 引擎选择</div>
+            <div class="setting-card">
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">语音合成引擎</div></div>
+                    <div class="setting-item-value">
+                        <select id="prefer_tts" class="setting-select">
+                            <option value="云端edge-tts">云端 Edge-TTS</option>
+                            <option value="云端BDFY-TTS">云端 BDFY-TTS</option>
+                            <option value="内置VITS">内置 VITS</option>
+                            <option value="本地OmniVoice">本地 OmniVoice</option>
+                            <option value="本地Ming3-TTS">本地 Ming3-TTS</option>
+                            <option value="系统自带TTS">系统自带 TTS</option>
+                            <option value="自定义API-TTS">自定义 API-TTS</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="content-section">
+            <div class="section-title"><svg class="icon"><use href="/dist/assets/icons.svg#cloud"></use></svg> 云端语音合成</div>
+            <div class="setting-card">
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">Edge-TTS音色</div></div>
+                    <div class="setting-item-value">
+                        <select id="edge_speaker" class="setting-select">
+                            <option value="zh-CN-XiaoyiNeural">晓艺 · 年轻女声</option>
+                            <option value="zh-CN-XiaoxiaoNeural">晓晓 · 沉稳女声</option>
+                            <option value="zh-CN-YunjianNeural">云健 · 纪录片男声</option>
+                            <option value="zh-CN-YunxiNeural">云希 · 热门男声</option>
+                            <option value="zh-CN-YunxiaNeural">云夏 · 年轻男声</option>
+                            <option value="zh-CN-YunyangNeural">云扬 · 沉稳男声</option>
+                            <option value="zh-CN-liaoning-XiaobeiNeural">晓北 · 辽宁话</option>
+                            <option value="zh-CN-shaanxi-XiaoniNeural">晓妮 · 陕西话</option>
+                            <option value="zh-HK-HiuGaaiNeural">晓佳 · 粤语女声</option>
+                            <option value="zh-HK-HiuMaanNeural">晓满 · 粤语年轻女声</option>
+                            <option value="zh-HK-WanLungNeural">云龙 · 粤语男声</option>
+                            <option value="zh-TW-HsiaoChenNeural">晓辰 · 中国台湾女声</option>
+                            <option value="zh-TW-HsiaoYuNeural">晓宇 · 中国台湾女声</option>
+                            <option value="zh-TW-YunJheNeural">云哲 · 中国台湾男声</option>
+                            <option value="ja-JP-KeitaNeural">佳太 · 日语男声</option>
+                            <option value="ja-JP-NanamiNeural">七海 · 日语女声</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">Edge-TTS语速</div></div>
+                    <div class="setting-item-value">
+                        <select id="edge_rate" class="setting-select">
+                            <option value="-30">很慢</option>
+                            <option value="-15">慢</option>
+                            <option value="+0">正常</option>
+                            <option value="+15">快</option>
+                            <option value="+30">很快</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">Edge-TTS音高</div></div>
+                    <div class="setting-item-value">
+                        <select id="edge_pitch" class="setting-select">
+                            <option value="-20">很低</option>
+                            <option value="-10">低</option>
+                            <option value="+0">正常</option>
+                            <option value="+10">高</option>
+                            <option value="+20">很高</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">BDFY-TTS语速</div></div>
+                    <div class="setting-item-value">
+                        <select id="bdfy_rate" class="setting-select">
+                            <option value="1">1</option>
+                            <option value="2">2</option>
+                            <option value="3">3</option>
+                            <option value="4">4</option>
+                            <option value="5">5</option>
+                            <option value="6">6</option>
+                            <option value="7">7</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">BDFY-TTS语言</div></div>
+                    <div class="setting-item-value">
+                        <select id="bdfy_lang" class="setting-select">
+                            <option value="中文">中文</option>
+                            <option value="英语">英语</option>
+                            <option value="日语">日语</option>
+                            <option value="韩语">韩语</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="content-section">
+            <div class="section-title"><svg class="icon"><use href="/dist/assets/icons.svg#laptop"></use></svg> 本地语音合成</div>
+            <div class="setting-card">
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">VITS模型名称</div></div>
+                    <div class="setting-item-value" style="flex:1;">
+                        <input type="text" id="vits_model_name" class="setting-input" style="width:100%;">
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">OmniVoice输入模式</div></div>
+                    <div class="setting-item-value">
+                        <select id="tts_input_mode" class="setting-select">
+                            <option value="声音克隆">声音克隆</option>
+                            <option value="声音设计">声音设计</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">OmniVoice API地址</div></div>
+                    <div class="setting-item-value" style="flex:1;">
+                        <input type="text" id="omnivoice_api" class="setting-input" style="width:100%;">
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">OmniVoice声音设计</div></div>
+                    <div class="setting-item-value" style="flex:1;">
+                        <input type="text" id="omnivoice_design_text" class="setting-input" style="width:100%;">
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">参考音频</div></div>
+                    <div class="setting-item-value" style="flex:1;">
+                        <input type="text" id="ref_audio_path" class="setting-input" style="width:100%;">
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">参考音频文本</div></div>
+                    <div class="setting-item-value" style="flex:1;">
+                        <input type="text" id="tts_prompt" class="setting-input" style="width:100%;">
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">本地Ming3-TTS地址</div></div>
+                    <div class="setting-item-value" style="flex:1;">
+                        <input type="text" id="local_ming3_tts_url" class="setting-input" style="width:100%;">
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">Ming3-TTS自由声音设计</div></div>
+                    <div class="setting-item-value" style="flex:1;">
+                        <input type="text" id="free_design_text" class="setting-input" style="width:100%;">
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="content-section">
+            <div class="section-title"><svg class="icon"><use href="/dist/assets/icons.svg#tools"></use></svg> 自定义语音合成</div>
+            <div class="setting-card">
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">自定义TTS API地址</div></div>
+                    <div class="setting-item-value" style="flex:1;">
+                        <input type="text" id="custom_tts_url" class="setting-input" style="width:100%;">
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">自定义TTS模型名称</div></div>
+                    <div class="setting-item-value" style="flex:1;">
+                        <input type="text" id="custom_tts_model" class="setting-input" style="width:100%;">
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">自定义TTS语音</div></div>
+                    <div class="setting-item-value" style="flex:1;">
+                        <input type="text" id="custom_tts_voice" class="setting-input" style="width:100%;">
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">自定义TTS密钥</div></div>
+                    <div class="setting-item-value" style="flex:1;">
+                        <input type="password" id="custom_tts_key" class="setting-input" style="width:100%;">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="content-page" id="ai_model">
+        <div class="content-section">
+            <button class="free-api-btn" id="freeApiBtn"><svg class="icon"><use href="/dist/assets/icons.svg#key"></use></svg> 获取免费大模型API</button>
+        </div>
+        <div class="content-section">
+            <div class="section-title"><svg class="icon"><use href="/dist/assets/icons.svg#brain"></use></svg> 意图识别</div>
+            <div class="setting-card">
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">意图识别引擎</div></div>
+                    <div class="setting-item-value">
+                        <select id="intent_recog_mode" class="setting-select">
+                            <option value="规则匹配">规则匹配（快速）</option>
+                            <option value="大模型判断">大模型判断（精准）</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="content-section">
+            <div class="section-title"><svg class="icon"><use href="/dist/assets/icons.svg#chat"></use></svg> 大语言模型 (LLM)</div>
+            <div class="setting-card">
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">LLM Base URL</div></div>
+                    <div class="setting-item-value" style="flex:1;">
+                        <input type="text" id="llm_base_url" class="setting-input" style="width:100%;">
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">大模型密钥</div></div>
+                    <div class="setting-item-value" style="flex:1;">
+                        <input type="password" id="llm_api_key" class="setting-input" style="width:100%;">
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">LLM模型名称</div></div>
+                    <div class="setting-item-value" style="flex:1;">
+                        <input type="text" id="llm_model" class="setting-input" style="width:100%;">
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="content-section">
+            <div class="section-title"><svg class="icon"><use href="/dist/assets/icons.svg#eye"></use></svg> 多模态视觉大模型 (VLM)</div>
+            <div class="setting-card">
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">VLM Base URL</div></div>
+                    <div class="setting-item-value" style="flex:1;">
+                        <input type="text" id="vlm_base_url" class="setting-input" style="width:100%;">
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">视觉模型密钥</div></div>
+                    <div class="setting-item-value" style="flex:1;">
+                        <input type="password" id="vlm_api_key" class="setting-input" style="width:100%;">
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">VLM模型名称</div></div>
+                    <div class="setting-item-value" style="flex:1;">
+                        <input type="text" id="vlm_model" class="setting-input" style="width:100%;">
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="content-section">
+            <div class="section-title"><svg class="icon"><use href="/dist/assets/icons.svg#note"></use></svg> 记忆与提示词</div>
+            <div class="setting-card">
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">工作记忆长度</div></div>
+                    <div class="setting-item-value">
+                        <select id="memory_length" class="setting-select">
+                            <option value="临时">临时</option>
+                            <option value="较短">较短</option>
+                            <option value="中等">中等</option>
+                            <option value="较长">较长</option>
+                            <option value="超长">超长</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">长期记忆开关</div></div>
+                    <div class="setting-item-value">
+                        <div class="toggle-switch" id="long_term_memory_switch"></div>
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">长期记忆品质</div></div>
+                    <div class="setting-item-value">
+                        <select id="long_term_memory_quality" class="setting-select">
+                            <option value="低">低</option>
+                            <option value="中">中</option>
+                            <option value="高">高</option>
+                            <option value="极致">极致</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">AI助手提示词</div></div>
+                    <div class="setting-item-value" style="flex:1;">
+                        <textarea id="prompt" class="setting-textarea" style="width:100%;min-height:80px;"></textarea>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="content-section">
+            <div class="section-title"><svg class="icon"><use href="/dist/assets/icons.svg#folders"></use></svg> 记忆管理</div>
+            <div class="setting-card">
+                <div class="setting-item">
+                    <div class="setting-item-left">
+                        <div class="setting-item-title">工作记忆（上下文记忆）</div>
+                    </div>
+                    <div class="setting-item-value">
+                        <button class="save-btn"
+                                style="width:auto;padding:8px 18px;font-size:14px;border-radius:10px;background:#3b82f6;"
+                                onclick="window.open('/resource?tab=memory','_blank')">打开资源管理</button>
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left">
+                        <div class="setting-item-title">长期记忆（三维记忆）</div>
+                    </div>
+                    <div class="setting-item-value">
+                        <button class="save-btn"
+                                style="width:auto;padding:8px 18px;font-size:14px;border-radius:10px;background:#3b82f6;"
+                                onclick="window.open('/resource?tab=memory','_blank')">打开资源管理</button>
+                    </div>
+                </div>
+            </div>
+            <div class="setting-card" style="margin-top:20px;">
+                <div class="setting-item">
+                    <div class="setting-item-left">
+                        <div class="setting-item-title" style="color:#ff3b30;">清除工作记忆</div>
+                    </div>
+                    <div class="setting-item-value">
+                        <button class="save-btn"
+                                style="width:auto;padding:8px 20px;font-size:14px;border-radius:10px;background:#ff3b30;"
+                                onclick="clearAIMemory()">清除工作记忆</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="content-page" id="smart_home">
+        <div class="content-section">
+            <div class="section-title"><svg class="icon"><use href="/dist/assets/icons.svg#home"></use></svg> Home Assistant连接</div>
+            <div class="setting-card">
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">HA API地址</div></div>
+                    <div class="setting-item-value" style="flex:1;">
+                        <input type="text" id="ha_api" class="setting-input" style="width:100%;">
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">HA访问令牌</div></div>
+                    <div class="setting-item-value" style="flex:1;">
+                        <input type="password" id="ha_key" class="setting-input" style="width:100%;">
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="content-section">
+            <div class="section-title"><svg class="icon"><use href="/dist/assets/icons.svg#plug"></use></svg> 设备实体映射</div>
+            <div class="setting-card">
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">灯类实体ID</div></div>
+                    <div class="setting-item-value" style="flex:1;">
+                        <input type="text" id="entity_id_lamp" class="setting-input" style="width:100%;">
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">风扇类实体ID</div></div>
+                    <div class="setting-item-value" style="flex:1;">
+                        <input type="text" id="entity_id_fan" class="setting-input" style="width:100%;">
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">插座类实体ID</div></div>
+                    <div class="setting-item-value" style="flex:1;">
+                        <input type="text" id="entity_id_plug" class="setting-input" style="width:100%;">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="content-page" id="remote">
+        <div class="content-section">
+            <div class="section-title"><svg class="icon ico-fill"><use href="/dist/assets/icons.svg#qq"></use></svg> QQ远程控车</div>
+            <div class="setting-card">
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">QQ远程控车开关</div></div>
+                    <div class="setting-item-value"><div class="toggle-switch" id="qq_switch"></div></div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">QQ 应用编号</div></div>
+                    <div class="setting-item-value">
+                        <input type="text" id="qq_app_id" class="setting-input">
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">QQ 应用密钥</div></div>
+                    <div class="setting-item-value" style="flex:1;">
+                        <input type="password" id="qq_app_secret" class="setting-input" style="width:100%;">
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="content-section">
+            <div class="section-title"><svg class="icon"><use href="/dist/assets/icons.svg#pin"></use></svg> 钉钉远程控车</div>
+            <div class="setting-card">
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">钉钉远程控车开关</div></div>
+                    <div class="setting-item-value"><div class="toggle-switch" id="dingding_switch"></div></div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">钉钉应用编号</div></div>
+                    <div class="setting-item-value" style="flex:1;">
+                        <input type="text" id="dingding_client_id" class="setting-input" style="width:100%;">
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">钉钉应用密钥</div></div>
+                    <div class="setting-item-value" style="flex:1;">
+                        <input type="password" id="dingding_client_secret" class="setting-input" style="width:100%;">
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="content-section">
+            <div class="section-title"><svg class="icon"><use href="/dist/assets/icons.svg#megaphone"></use></svg> 消息推送</div>
+            <div class="setting-card">
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">消息推送开关</div></div>
+                    <div class="setting-item-value"><div class="toggle-switch" id="notify_switch"></div></div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">钉钉推送密钥</div></div>
+                    <div class="setting-item-value" style="flex:1;">
+                        <input type="text" id="dingding_webhook_key" class="setting-input"
+                               style="width:100%;" placeholder="输入密钥">
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">飞书推送密钥</div></div>
+                    <div class="setting-item-value" style="flex:1;">
+                        <input type="text" id="feishu_webhook_key" class="setting-input"
+                               style="width:100%;" placeholder="输入密钥">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="content-page" id="other_setting">
+        <div class="content-section">
+            <div class="section-title"><svg class="icon"><use href="/dist/assets/icons.svg#palette"></use></svg> 个性化设置</div>
+            <div class="setting-card">
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">用户名</div></div>
+                    <div class="setting-item-value">
+                        <input type="text" id="username" class="setting-input">
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">VRM 3D角色模型名称</div></div>
+                    <div class="setting-item-value">
+                        <input type="text" id="vrm_model_name" class="setting-input">
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">音乐文件夹</div></div>
+                    <div class="setting-item-value" style="flex:1;">
+                        <input type="text" id="music_path" class="setting-input" style="width:100%;">
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">天气城市</div></div>
+                    <div class="setting-item-value">
+                        <input type="text" id="weather_city" class="setting-input">
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="content-section">
+            <div class="section-title"><svg class="icon"><use href="/dist/assets/icons.svg#globe"></use></svg> 车机网页</div>
+            <div class="setting-card">
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">HTTP访问类型</div></div>
+                    <div class="setting-item-value">
+                        <select id="http_type" class="setting-select">
+                            <option value="http">HTTP(默认)</option>
+                            <option value="https">HTTPS(加密传输)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">车机网页自启开关</div></div>
+                    <div class="setting-item-value"><div class="toggle-switch" id="open_home_web_switch"></div></div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">车机网页端口</div></div>
+                    <div class="setting-item-value">
+                        <input type="number" id="web_port" class="setting-input" min="1" max="65535">
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="content-section">
+            <div class="section-title"><svg class="icon"><use href="/dist/assets/icons.svg#lock"></use></svg> 安全与登录</div>
+            <div class="setting-card">
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">车机登录密码</div></div>
+                    <div class="setting-item-value" style="flex:1;">
+                        <input type="text" id="device_password" class="setting-input" style="width:100%;"
+                               maxlength="64" autocomplete="off">
+                    </div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left">
+                        <div class="setting-item-title">退出登录</div>
+                    </div>
+                    <div class="setting-item-value">
+                        <button class="save-btn" style="width:auto;padding:8px 20px;font-size:14px;border-radius:10px;background:#ff3b30;"
+                                onclick="logoutNow()">退出登录</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="content-section">
+            <div class="section-title"><svg class="icon"><use href="/dist/assets/icons.svg#warning"></use></svg> 恢复出厂设置</div>
+            <div class="setting-card">
+                <div class="setting-item">
+                    <div class="setting-item-left">
+                        <div class="setting-item-title" style="color:#ff3b30;">恢复出厂设置</div>
+                    </div>
+                    <div class="setting-item-value">
+                        <button class="save-btn"
+                                style="width:auto;padding:8px 20px;font-size:14px;border-radius:10px;background:#ff3b30;"
+                                onclick="resetFactorySettings()">恢复出厂设置</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="content-page" id="system">
+        <div class="content-section">
+            <div class="section-title"><svg class="icon"><use href="/dist/assets/icons.svg#info"></use></svg> 系统信息</div>
+            <div class="setting-card">
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">系统版本</div></div>
+                    <div class="setting-item-value">MewCo OS 4.5</div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">车辆型号</div></div>
+                    <div class="setting-item-value">Lunaxy UGV</div>
+                </div>
+            </div>
+        </div>
+        <div class="content-section">
+            <div class="section-title"><svg class="icon"><use href="/dist/assets/icons.svg#save"></use></svg> 内存与存储</div>
+            <div class="setting-card">
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">内存占用</div></div>
+                    <div class="setting-item-value" id="memory-info">加载中...</div>
+                </div>
+                <div class="setting-item" id="storage-item">
+                    <div class="setting-item-left"><div class="setting-item-title">存储空间</div></div>
+                    <div class="setting-item-value" id="storage-value">加载中...</div>
+                </div>
+            </div>
+        </div>
+        <div class="content-section">
+            <div class="section-title"><svg class="icon"><use href="/dist/assets/icons.svg#wrench"></use></svg> 车辆保养</div>
+            <div class="setting-card">
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">上次保养日期</div></div>
+                    <div class="setting-item-value" id="maintenance-last">加载中...</div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">下次保养日期</div></div>
+                    <div class="setting-item-value" id="maintenance-next">加载中...</div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">保养倒计时</div></div>
+                    <div class="setting-item-value" id="maintenance-days">加载中...</div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">已完成保养</div></div>
+                    <div class="setting-item-value">
+                        <button class="save-btn"
+                                style="width:auto;padding:8px 20px;font-size:14px;border-radius:10px;background:#007aff;"
+                                onclick="resetMaintenance()">已保养</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="content-section">
+            <div class="section-title"><svg class="icon"><use href="/dist/assets/icons.svg#file"></use></svg> 关于</div>
+            <div class="setting-card">
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">序列号</div></div>
+                    <div class="setting-item-value" id="sn-info">加载中...</div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">制造商</div></div>
+                    <div class="setting-item-value">枫云智能工作室(MewCo‑AI Studio)</div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">项目官网</div></div>
+                    <div class="setting-item-value">https://mewco‑ai.github.io/project/lunaxyugv/</div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left"><div class="setting-item-title">开源地址</div></div>
+                    <div class="setting-item-value">https://github.com/MewCo‑AI/mewco_ai_lunaxy_ugv</div>
+                </div>
+                <div class="setting-item">
+                    <div class="setting-item-left" style="align-items:flex-start;">
+                        <div class="setting-item-title" style="color:#ff3b30;"><svg class="icon"><use href="/dist/assets/icons.svg#warning"></use></svg> 安全提醒&nbsp;</div>
+                    </div>
+                    <div class="setting-item-value" style="font-size:14px;color:#6e6e73;line-height:1.5;flex:1;text-align:right;">
+                        本项目仅供学习和研究使用，请在封闭且安全的场地内使用弦月小车Lunaxy UGV，操作时做好防护措施，避免人身与财产损伤
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div id="wifiModal" class="wifi-modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <span>WLAN</span>
+            <button class="close-modal" id="closeWifiModal"><svg class="icon"><use href="/dist/assets/icons.svg#close"></use></svg></button>
+        </div>
+        <div class="wifi-stats" id="wifiStats">加载统计信息...</div>
+        <div class="device-list" id="wifiList"><div class="loading">扫描网络中...</div></div>
+        <div style="padding: 16px; border-top: 1px solid #e5e5e7; text-align: center;">
+            <button id="refreshWifiBtn" class="refresh-btn"><svg class="icon"><use href="/dist/assets/icons.svg#refresh"></use></svg> 刷新</button>
+        </div>
+    </div>
+</div>
+<div id="bluetoothModal" class="bluetooth-modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <span>蓝牙</span>
+            <button class="close-modal" id="closeBluetoothModal"><svg class="icon"><use href="/dist/assets/icons.svg#close"></use></svg></button>
+        </div>
+        <div class="bluetooth-stats" id="bluetoothStats">加载统计信息...</div>
+        <div class="device-list" id="bluetoothList"><div class="loading">扫描蓝牙设备中...</div></div>
+        <div style="padding: 16px; border-top: 1px solid #e5e5e7; text-align: center;">
+            <button id="refreshBluetoothBtn" class="refresh-btn"><svg class="icon"><use href="/dist/assets/icons.svg#refresh"></use></svg> 刷新</button>
+        </div>
+    </div>
+</div>
+<div class="restart-modal-overlay" id="restartModalOverlay">
+    <div class="restart-modal-box">
+        <div class="restart-modal-title"><svg class="icon"><use href="/dist/assets/icons.svg#refresh"></use></svg> 部分设置需要重启车机</div>
+        <div class="restart-modal-body" id="restartModalBody"></div>
+        <div class="restart-modal-actions">
+            <button class="restart-modal-btn primary"
+                    onclick="document.getElementById('restartModalOverlay').classList.remove('show')">知道了</button>
+        </div>
+    </div>
+</div>
+<script src="/dist/js/web_settings.js"></script>
+<script>
+    function logoutNow(){
+        if (!confirm('确定要退出登录吗？')) return;
+        fetch('/api/logout', {method:'POST'}).then(function(){
+            window.location.href = '/login';
+        }).catch(function(){
+            window.location.href = '/login';
+        });
+    }
+    async function clearAIMemory() {
+        if (!confirm('确定要清除工作记忆吗？\n清除后助手将忘记最近的对话上下文，聊天记录会保留。')) return;
+        try {
+            const res = await fetch('/api/chat/clear-memory', { method: 'POST' });
+            const data = await res.json();
+            if (data.status === 'success') {
+                showToast('\ue013 ' + (data.message || '工作记忆已清空'));
+            } else {
+                showToast('\ue021 ' + (data.message || '清空失败'), true);
+            }
+        } catch (e) {
+            showToast('\ue021 网络错误，清空失败', true);
+        }
+    }
+    async function resetFactorySettings() {
+        if (!confirm('确定要恢复出厂设置吗？\n所有设置将恢复为默认值，重启车机后生效。')) return;
+        try {
+            const res = await fetch('/api/settings/reset', { method: 'POST' });
+            const data = await res.json();
+            if (data.status === 'success') {
+                showToast('\ue013 ' + (data.message || '已恢复出厂设置，请重启车机'));
+            } else {
+                showToast('\ue021 ' + (data.message || '恢复失败'), true);
+            }
+        } catch (e) {
+            showToast('\ue021 网络错误，恢复失败', true);
+        }
+    }
+</script>
+</body>
+</html>

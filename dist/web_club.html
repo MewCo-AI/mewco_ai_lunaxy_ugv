@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <link rel="icon" type="image/png" href="/api/static/icon/club.png"/>
+    <title>枫云车友会 - 弦月UGV</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;}
+        body{background:linear-gradient(135deg,#0f172a 0%,#1e293b 50%,#0f172a 100%);color:#ffffff;min-height:100vh;padding:20px;}
+        .container{max-width:1200px;margin:0 auto;}
+        h1{text-align:center;font-size:24px;margin-bottom:20px;display:flex;align-items:center;justify-content:center;gap:10px;}
+        .logo{width:32px;height:32px;background:linear-gradient(135deg,#3b82f6,#1d4ed8);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;}
+        .card{background:rgba(30,41,59,0.7);border:1px solid rgba(255,255,255,0.1);border-radius:20px;padding:20px;margin-bottom:20px;}
+        .card-title{font-size:18px;font-weight:500;margin-bottom:15px;display:flex;align-items:center;gap:8px;}
+        .search-btn{width:100%;padding:16px;background:linear-gradient(135deg,#3b82f6,#1d4ed8);color:#fff;border:none;border-radius:16px;font-size:18px;font-weight:600;cursor:pointer;transition:all 0.2s ease;}
+        .search-btn:hover{transform:scale(1.02);}
+        .search-btn:active{transform:scale(0.98);}
+        .search-btn:disabled{opacity:0.5;cursor:not-allowed;transform:none;}
+        .search-btn .spinner{display:inline-block;width:20px;height:20px;border:3px solid rgba(255,255,255,0.3);border-radius:50%;border-top-color:#fff;animation:spin 0.8s ease-in-out infinite;vertical-align:middle;margin-right:8px;}
+        @keyframes spin{to{transform:rotate(360deg);}}
+        .status-text{text-align:center;color:#94a3b8;font-size:14px;margin-top:12px;min-height:24px;}
+        .two-column{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+        .brand-list{display:flex;flex-direction:column;gap:6px;max-height:500px;overflow-y:auto;}
+        .brand-list::-webkit-scrollbar{width:4px;}
+        .brand-list::-webkit-scrollbar-track{background:rgba(255,255,255,0.05);border-radius:2px;}
+        .brand-list::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.2);border-radius:2px;}
+        .brand-item{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:rgba(255,255,255,0.04);border-radius:10px;border-left:3px solid #3b82f6;}
+        .brand-item .brand-name{font-size:15px;font-weight:500;display:flex;align-items:center;gap:6px;}
+        .brand-item .brand-count{font-size:16px;font-weight:600;color:#60a5fa;}
+        .brand-item .brand-count.highlight{color:#f59e0b;}
+        .brand-item .source-tag{font-size:12px;color:#94a3b8;margin-left:4px;background:rgba(255,255,255,0.06);padding:0 6px;border-radius:10px;letter-spacing:1px;}
+        .brand-item .detail-count{font-size:11px;color:#64748b;font-weight:400;margin-left:6px;}
+        .brand-item .distance-tag{font-size:12px;padding:2px 10px;border-radius:12px;background:rgba(16,185,129,0.15);color:#10b981;font-weight:500;}
+        .distance-tag{font-size:12px;padding:2px 10px;border-radius:12px;background:rgba(16,185,129,0.15);color:#10b981;font-weight:500;margin-left:4px;}
+        .distance-tag.far{background:rgba(239,68,68,0.15);color:#ef4444;}
+        .distance-tag.medium{background:rgba(245,158,11,0.15);color:#f59e0b;}
+        .brand-item .action-btn{cursor:pointer;font-size:20px;padding:0 4px;transition:transform 0.2s;opacity:0.7;background:none;border:none;color:#fff;}
+        .brand-item .action-btn:hover{transform:scale(1.2);opacity:1;}
+        .brand-item .action-btn.add-btn{color:#10b981;}
+        .empty-state{text-align:center;padding:40px 20px;color:#64748b;}
+        .empty-state .icon{font-size:48px;margin-bottom:16px;}
+        .back-btn{position:fixed;top:20px;right:20px;font-size:28px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);border-radius:50%;width:48px;height:48px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all 0.2s ease;color:#fff;text-decoration:none;z-index:1000;}
+        .back-btn:hover{background:rgba(255,255,255,0.2);transform:scale(1.05);}
+        .back-btn:active{transform:scale(0.95);}
+        .total-badge{display:inline-block;background:rgba(59,130,246,0.2);color:#60a5fa;padding:2px 12px;border-radius:20px;font-size:14px;margin-left:8px;}
+        .friend-count-badge{display:inline-block;background:rgba(16,185,129,0.2);color:#10b981;padding:2px 12px;border-radius:20px;font-size:14px;margin-left:8px;}
+        .friend-list{display:flex;flex-direction:column;gap:6px;max-height:500px;overflow-y:auto;}
+        .friend-list::-webkit-scrollbar{width:4px;}
+        .friend-list::-webkit-scrollbar-track{background:rgba(255,255,255,0.05);border-radius:2px;}
+        .friend-list::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.2);border-radius:2px;}
+        .friend-item{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:rgba(255,255,255,0.04);border-radius:10px;border-left:3px solid #10b981;}
+        .friend-item .friend-name{font-size:15px;font-weight:500;display:flex;align-items:center;gap:8px;}
+        .friend-item .friend-actions{display:flex;align-items:center;gap:8px;}
+        .friend-item .action-btn{cursor:pointer;font-size:20px;padding:0 4px;transition:transform 0.2s;opacity:0.7;background:none;border:none;color:#fff;}
+        .friend-item .action-btn:hover{transform:scale(1.2);opacity:1;}
+        .friend-item .action-btn.remove-btn{color:#ef4444;}
+        .friend-item .action-btn.chat-btn{color:#60a5fa;}
+        .friend-item .nearby-tag{font-size:11px;padding:2px 10px;border-radius:12px;font-weight:500;}
+        .friend-item .nearby-tag.online{background:rgba(16,185,129,0.2);color:#10b981;}
+        .friend-item .nearby-tag.offline{background:rgba(100,116,139,0.2);color:#94a3b8;}
+        .toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%);background:rgba(16,185,129,0.9);color:#fff;padding:12px 24px;border-radius:12px;font-size:14px;z-index:2000;opacity:0;transition:opacity 0.3s;pointer-events:none;}
+        .toast.error{background:rgba(239,68,68,0.9);}
+        .toast.show{opacity:1;}
+        .chat-overlay{display:none;position:fixed;width:380px;height:520px;background:rgba(15,23,42,0.95);border:1px solid rgba(255,255,255,0.15);border-radius:20px;z-index:3000;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,0.6);overflow:hidden;cursor:default;user-select:none;}
+        .chat-overlay.open{display:flex;}
+        .chat-header{padding:14px 20px;background:rgba(59,130,246,0.15);border-bottom:1px solid rgba(255,255,255,0.08);display:flex;justify-content:space-between;align-items:center;flex-shrink:0;cursor:grab;}
+        .chat-header:active{cursor:grabbing;}
+        .chat-header .chat-title{font-size:16px;font-weight:600;display:flex;align-items:center;gap:8px;pointer-events:none;}
+        .chat-header .chat-close{background:none;border:none;color:#94a3b8;font-size:24px;cursor:pointer;padding:0 4px;transition:transform 0.2s;line-height:1;}
+        .chat-header .chat-close:hover{transform:rotate(90deg);color:#fff;}
+        .chat-messages{flex:1;padding:16px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;cursor:default;}
+        .chat-messages::-webkit-scrollbar{width:4px;}
+        .chat-messages::-webkit-scrollbar-track{background:rgba(255,255,255,0.05);border-radius:2px;}
+        .chat-messages::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.2);border-radius:2px;}
+        .chat-msg{max-width:85%;padding:10px 14px;border-radius:16px;font-size:14px;line-height:1.5;word-wrap:break-word;}
+        .chat-msg.user{align-self:flex-end;background:linear-gradient(135deg,#3b82f6,#1d4ed8);color:#fff;border-bottom-right-radius:4px;}
+        .chat-msg.assistant{align-self:flex-start;background:rgba(255,255,255,0.08);color:#e2e8f0;border-bottom-left-radius:4px;}
+        .chat-msg .msg-time{font-size:10px;color:#94a3b8;display:block;margin-top:4px;text-align:right;}
+        .chat-msg.user .msg-time{color:rgba(255,255,255,0.6);}
+        .chat-msg .msg-typing{display:inline-block;animation:typing 1.4s infinite;}
+        @keyframes typing{0%,60%,100%{opacity:1;} 30%{opacity:0.3;}}
+        .chat-input-wrap{display:flex;gap:10px;padding:12px 16px;border-top:1px solid rgba(255,255,255,0.08);flex-shrink:0;background:rgba(0,0,0,0.2);}
+        .chat-input-wrap input{flex:1;padding:10px 14px;border-radius:12px;border:1px solid rgba(255,255,255,0.1);background:rgba(255,255,255,0.06);color:#fff;font-size:14px;outline:none;transition:border-color 0.2s;}
+        .chat-input-wrap input:focus{border-color:#3b82f6;}
+        .chat-input-wrap input::placeholder{color:#64748b;}
+        .chat-input-wrap .send-btn{padding:10px 20px;background:linear-gradient(135deg,#3b82f6,#1d4ed8);border:none;border-radius:12px;color:#fff;font-size:14px;font-weight:600;cursor:pointer;transition:all 0.2s;}
+        .chat-input-wrap .send-btn:hover{transform:scale(1.03);}
+        .chat-input-wrap .send-btn:active{transform:scale(0.97);}
+        .chat-input-wrap .send-btn:disabled{opacity:0.5;cursor:not-allowed;transform:none;}
+        .chat-bottom-left{display:flex;align-items:center;gap:6px;flex-shrink:0;}
+        .chat-clear-btn{background:none;border:none;font-size:20px;cursor:pointer;opacity:0.6;transition:all 0.2s ease;padding:4px 6px;border-radius:8px;line-height:1;color:#94a3b8;}
+        .chat-clear-btn:hover{opacity:1;transform:scale(1.1);background:rgba(239,68,68,0.15);color:#ef4444;}
+        .chat-clear-btn:active{transform:scale(0.9);}
+        @media (max-width:768px){
+            body{padding:15px;}
+            .two-column{grid-template-columns:1fr;gap:15px;}
+            .back-btn{top:12px;right:12px;width:40px;height:40px;font-size:22px;}
+            .brand-item{padding:8px 12px;flex-wrap:wrap;}
+            .brand-item .brand-name{font-size:14px;}
+            .brand-item .brand-count{font-size:14px;}
+            .friend-item{padding:8px 12px;flex-wrap:wrap;}
+            .friend-item .friend-name{font-size:14px;}
+            .chat-overlay{width:calc(100% - 20px);right:10px !important;bottom:10px !important;left:10px !important;top:auto !important;height:calc(100vh - 80px);border-radius:16px;}
+            .chat-clear-btn{font-size:18px;}
+        }
+    </style>
+    <link rel="stylesheet" href="/dist/css/icons.css">
+    <script src="/dist/js/icons.js"></script>
+</head>
+<body>
+    <a href="javascript:window.close()" class="back-btn" title="返回"><svg class="icon"><use href="/dist/assets/icons.svg#back"></use></svg></a>
+    <div class="container">
+        <h1><div class="logo"><img src="/api/static/icon/club.png" width="30" height="30"></div>枫云车友会</h1>
+        <div class="card">
+            <div class="card-title"><svg class="icon"><use href="/dist/assets/icons.svg#radar"></use></svg> 搜索车辆</div>
+            <button class="search-btn" id="searchBtn" onclick="startScan()"><svg class="icon"><use href="/dist/assets/icons.svg#search"></use></svg> 开始搜索</button>
+            <div class="status-text" id="statusText">点击搜索附近的车</div>
+        </div>
+        <div class="two-column">
+            <div class="card" id="resultCard" style="display:none;">
+                <div class="card-title"><svg class="icon"><use href="/dist/assets/icons.svg#car"></use></svg> 附近的车<span class="total-badge" id="resultBadge">0 辆</span></div>
+                <div id="resultContent"></div>
+            </div>
+            <div class="card" id="friendCard">
+                <div class="card-title"><svg class="icon"><use href="/dist/assets/icons.svg#users"></use></svg> 我的车友<span class="friend-count-badge" id="friendBadge">0 位</span></div>
+                <div id="friendContent"></div>
+            </div>
+        </div>
+    </div>
+    <div class="chat-overlay" id="chatOverlay" style="right:20px;bottom:80px;top:auto;left:auto;">
+        <div class="chat-header" id="chatHeader">
+            <span class="chat-title"><svg class="icon"><use href="/dist/assets/icons.svg#chat"></use></svg> <span id="chatFriendName">车友</span></span>
+            <button class="chat-close" onclick="closeChat()"><svg class="icon"><use href="/dist/assets/icons.svg#close"></use></svg></button>
+        </div>
+        <div class="chat-messages" id="chatMessages"></div>
+        <div class="chat-input-wrap">
+            <div class="chat-bottom-left">
+                <button class="chat-clear-btn" id="chatClearBtn" onclick="clearChatMemory()" title="清除聊天记忆（保留车友）"><svg class="icon"><use href="/dist/assets/icons.svg#broom"></use></svg></button>
+            </div>
+            <input type="text" id="chatInput" placeholder="输入消息..." onkeydown="if(event.key==='Enter') sendChatMessage()">
+            <button class="send-btn" id="chatSendBtn" onclick="sendChatMessage()">发送</button>
+        </div>
+    </div>
+    <div class="toast" id="toast"></div>
+    <script>
+        let isScanning = false;
+        let currentNearbyBrands = [];
+        let currentChatFriend = null;
+        let isChatLoading = false;
+        (function() {
+            const overlay = document.getElementById('chatOverlay');
+            const header = document.getElementById('chatHeader');
+            let isDragging = false;
+            let startX, startY, origX, origY;
+            header.addEventListener('mousedown', function(e) {
+                if (e.target.closest('.chat-close')) return;
+                if (!overlay.classList.contains('open')) return;
+                isDragging = true;
+                const rect = overlay.getBoundingClientRect();
+                startX = e.clientX;
+                startY = e.clientY;
+                origX = rect.left;
+                origY = rect.top;
+                overlay.style.cursor = 'grabbing';
+                document.body.style.userSelect = 'none';
+                e.preventDefault();
+            });
+            document.addEventListener('mousemove', function(e) {
+                if (!isDragging) return;
+                const dx = e.clientX - startX;
+                const dy = e.clientY - startY;
+                let newX = origX + dx;
+                let newY = origY + dy;
+                const rect = overlay.getBoundingClientRect();
+                const maxX = window.innerWidth - rect.width - 10;
+                const maxY = window.innerHeight - rect.height - 10;
+                newX = Math.max(10, Math.min(newX, maxX));
+                newY = Math.max(10, Math.min(newY, maxY));
+                overlay.style.left = newX + 'px';
+                overlay.style.top = newY + 'px';
+                overlay.style.right = 'auto';
+                overlay.style.bottom = 'auto';
+            });
+            document.addEventListener('mouseup', function() {
+                if (isDragging) {
+                    isDragging = false;
+                    overlay.style.cursor = 'default';
+                    document.body.style.userSelect = '';
+                }
+            });
+            let touchStartX, touchStartY, touchOrigX, touchOrigY, isTouchDragging = false;
+            header.addEventListener('touchstart', function(e) {
+                if (e.target.closest('.chat-close')) return;
+                if (!overlay.classList.contains('open')) return;
+                const touch = e.touches[0];
+                touchStartX = touch.clientX;
+                touchStartY = touch.clientY;
+                const rect = overlay.getBoundingClientRect();
+                touchOrigX = rect.left;
+                touchOrigY = rect.top;
+                isTouchDragging = true;
+                e.preventDefault();
+            }, {passive: false});
+            document.addEventListener('touchmove', function(e) {
+                if (!isTouchDragging) return;
+                const touch = e.touches[0];
+                const dx = touch.clientX - touchStartX;
+                const dy = touch.clientY - touchStartY;
+                let newX = touchOrigX + dx;
+                let newY = touchOrigY + dy;
+                const rect = overlay.getBoundingClientRect();
+                const maxX = window.innerWidth - rect.width - 10;
+                const maxY = window.innerHeight - rect.height - 10;
+                newX = Math.max(10, Math.min(newX, maxX));
+                newY = Math.max(10, Math.min(newY, maxY));
+                overlay.style.left = newX + 'px';
+                overlay.style.top = newY + 'px';
+                overlay.style.right = 'auto';
+                overlay.style.bottom = 'auto';
+                e.preventDefault();
+            }, {passive: false});
+            document.addEventListener('touchend', function() {
+                isTouchDragging = false;
+            });
+        })();
+        function showToast(msg, isError = false) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.className = 'toast' + (isError ? ' error' : '') + ' show';
+            clearTimeout(toast._timer);
+            toast._timer = setTimeout(() => { toast.className = 'toast'; }, 3000);
+        }
+        async function loadFriends() {
+            try {
+                const res = await fetch('/api/club/friends');
+                const data = await res.json();
+                return data.friends || [];
+            } catch (e) {
+                console.error('加载车友列表失败:', e);
+                return [];
+            }
+        }
+        async function saveFriends(friends) {
+            try {
+                const res = await fetch('/api/club/friends', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ friends: friends })
+                });
+                const data = await res.json();
+                return data.success;
+            } catch (e) {
+                console.error('保存车友列表失败:', e);
+                return false;
+            }
+        }
+        async function renderFriends(nearbyBrands = null) {
+            const container = document.getElementById('friendContent');
+            const badge = document.getElementById('friendBadge');
+            const friends = await loadFriends();
+            badge.textContent = friends.length + ' 位';
+            if (friends.length === 0) {
+                container.innerHTML = `<div class="empty-state"><div class="icon">\ue079</div><p>暂无车友</p><p style="font-size:13px;color:#64748b;margin-top:8px;">从左侧搜索到的品牌中添加</p></div>`;
+                return;
+            }
+            const nearbyMap = {};
+            if (nearbyBrands) {
+                nearbyBrands.forEach(b => {
+                    nearbyMap[b.brand] = b.distance;
+                });
+            }
+            const sortedFriends = [...friends].sort((a, b) => {
+                const aIsNearby = nearbyMap[a] !== undefined;
+                const bIsNearby = nearbyMap[b] !== undefined;
+                if (aIsNearby && !bIsNearby) return -1;
+                if (!aIsNearby && bIsNearby) return 1;
+                return 0;
+            });
+            function getDistanceDisplay(distance) {
+                if (distance === null || distance === undefined) return '未知';
+                if (distance < 1) return '< 1m';
+                if (distance < 20) return distance.toFixed(1) + 'm';
+                return '≥ 20m';
+            }
+            function getDistanceClass(distance) {
+                if (distance === null || distance === undefined) return '';
+                if (distance < 7) return '';
+                if (distance < 13) return 'medium';
+                return 'far';
+            }
+            let html = '<div class="friend-list">';
+            sortedFriends.forEach(friend => {
+                const distance = nearbyMap[friend];
+                const isNearby = distance !== undefined;
+                const nearbyClass = isNearby ? 'online' : 'offline';
+                const nearbyText = isNearby ? '\ue022 在附近' : '\ue023 不在附近';
+                const distanceText = isNearby ? getDistanceDisplay(distance) : '';
+                const distClass = isNearby ? getDistanceClass(distance) : '';
+                html += `<div class="friend-item">
+                    <span class="friend-name">${friend}
+                        <span class="nearby-tag ${nearbyClass}">${nearbyText}</span>
+                        ${isNearby ? `<span class="distance-tag ${distClass}">${distanceText}</span>` : ''}
+                    </span>
+                    <div class="friend-actions">
+                        <button class="action-btn chat-btn" onclick="openChat('${friend}')" title="聊天">\ue011</button>
+                        <button class="action-btn remove-btn" onclick="removeFriend('${friend}')" title="移除车友">\ue03e</button>
+                    </div>
+                </div>`;
+            });
+            html += '</div>';
+            container.innerHTML = html;
+        }
+        async function addFriend(brand) {
+            const friends = await loadFriends();
+            if (friends.includes(brand)) {
+                showToast('该车友已存在', true);
+                return;
+            }
+            friends.push(brand);
+            if (await saveFriends(friends)) {
+                showToast('\ue013 已添加车友: ' + brand);
+                renderFriends(currentNearbyBrands);
+            } else {
+                showToast('\ue021 添加失败', true);
+            }
+        }
+        async function removeFriend(brand) {
+            if (!confirm('确定要移除车友 "' + brand + '" 吗？（聊天记录也会被删除）')) return;
+            const friends = await loadFriends();
+            const index = friends.indexOf(brand);
+            if (index === -1) {
+                showToast('车友不存在', true);
+                return;
+            }
+            friends.splice(index, 1);
+            try {
+                await fetch(`/api/chat/friend/${encodeURIComponent(brand)}/delete`, {
+                    method: 'DELETE'
+                });
+            } catch (e) {
+                console.warn('删除聊天记录失败:', e);
+            }
+            if (await saveFriends(friends)) {
+                showToast('已移除车友: ' + brand + '（聊天记录已清除）');
+                if (currentChatFriend === brand) {
+                    closeChat();
+                }
+                renderFriends(currentNearbyBrands);
+            } else {
+                showToast('\ue021 移除失败', true);
+            }
+        }
+        async function openChat(friendName) {
+            if (isChatLoading) return;
+            currentChatFriend = friendName;
+            const overlay = document.getElementById('chatOverlay');
+            const title = document.getElementById('chatFriendName');
+            const messagesContainer = document.getElementById('chatMessages');
+            const input = document.getElementById('chatInput');
+            const sendBtn = document.getElementById('chatSendBtn');
+            title.textContent = friendName;
+            overlay.classList.add('open');
+            messagesContainer.innerHTML = '<div style="text-align:center;color:#64748b;padding:20px;">加载中...</div>';
+            input.disabled = true;
+            sendBtn.disabled = true;
+            isChatLoading = true;
+            try {
+                const initRes = await fetch(`/api/chat/friend/${encodeURIComponent(friendName)}/init`, {
+                    method: 'POST'
+                });
+                const initData = await initRes.json();
+                renderChatMessages(initData.messages || []);
+                input.disabled = false;
+                sendBtn.disabled = false;
+                input.focus();
+            } catch (e) {
+                console.error('加载聊天记录失败:', e);
+                messagesContainer.innerHTML = '<div style="text-align:center;color:#ef4444;padding:20px;">加载聊天记录失败</div>';
+            } finally {
+                isChatLoading = false;
+            }
+        }
+        function closeChat() {
+            document.getElementById('chatOverlay').classList.remove('open');
+            currentChatFriend = null;
+        }
+        function renderChatMessages(messages) {
+            const container = document.getElementById('chatMessages');
+            if (!messages || messages.length === 0) {
+                container.innerHTML = '<div style="text-align:center;color:#64748b;padding:20px;">开始你的第一次对话吧 \ue011</div>';
+                return;
+            }
+            let html = '';
+            messages.forEach(msg => {
+                const roleClass = msg.role === 'user' ? 'user' : 'assistant';
+                const time = msg.timestamp || '';
+                html += `<div class="chat-msg ${roleClass}">
+                    ${msg.content}
+                    <span class="msg-time">${time}</span>
+                </div>`;
+            });
+            container.innerHTML = html;
+            container.scrollTop = container.scrollHeight;
+        }
+        async function clearChatMemory() {
+            if (!currentChatFriend) {
+                showToast('请先打开与车友的聊天窗口', true);
+                return;
+            }
+            if (!confirm(`确定要清除与 "${currentChatFriend}" 的所有聊天记忆吗？\n（车友关系将保留）`)) {
+                return;
+            }
+            const container = document.getElementById('chatMessages');
+            const input = document.getElementById('chatInput');
+            const sendBtn = document.getElementById('chatSendBtn');
+            input.disabled = true;
+            sendBtn.disabled = true;
+            container.innerHTML = '<div style="text-align:center;color:#f59e0b;padding:20px;">\ue009 正在清除聊天记忆...</div>';
+            try {
+                const res = await fetch(`/api/chat/friend/${encodeURIComponent(currentChatFriend)}/delete`, {
+                    method: 'DELETE'
+                });
+                const data = await res.json();
+                if (data.success) {
+                    showToast(`\ue013 已清除与 "${currentChatFriend}" 的聊天记忆`);
+                    container.innerHTML = '<div style="text-align:center;color:#64748b;padding:20px;">聊天记忆已清除，开始新的对话吧 \ue011</div>';
+                } else {
+                    showToast('\ue021 清除失败: ' + (data.message || '未知错误'), true);
+                    await reloadChatMessages();
+                }
+            } catch (e) {
+                console.error('清除聊天记忆失败:', e);
+                showToast('\ue021 网络错误，清除失败', true);
+                await reloadChatMessages();
+            } finally {
+                input.disabled = false;
+                sendBtn.disabled = false;
+                input.focus();
+            }
+        }
+        async function reloadChatMessages() {
+            if (!currentChatFriend) return;
+            try {
+                const res = await fetch(`/api/chat/friend/${encodeURIComponent(currentChatFriend)}/init`, {
+                    method: 'POST'
+                });
+                const data = await res.json();
+                renderChatMessages(data.messages || []);
+            } catch (e) {
+                console.error('重新加载聊天记录失败:', e);
+            }
+        }
+        async function sendChatMessage() {
+            if (!currentChatFriend) return;
+            const input = document.getElementById('chatInput');
+            const sendBtn = document.getElementById('chatSendBtn');
+            const message = input.value.trim();
+            if (!message) return;
+            input.value = '';
+            input.disabled = true;
+            sendBtn.disabled = true;
+            const container = document.getElementById('chatMessages');
+            const tempTime = new Date().toLocaleTimeString();
+            container.innerHTML += `<div class="chat-msg user">
+                ${message}
+                <span class="msg-time">${tempTime}</span>
+            </div>`;
+            container.scrollTop = container.scrollHeight;
+            const loadingId = 'loading_' + Date.now();
+            container.innerHTML += `<div class="chat-msg assistant" id="${loadingId}">
+                <span class="msg-typing">思考中...</span>
+            </div>`;
+            container.scrollTop = container.scrollHeight;
+            try {
+                const res = await fetch(`/api/chat/friend/${encodeURIComponent(currentChatFriend)}/send`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: message })
+                });
+                const data = await res.json();
+                const loadingEl = document.getElementById(loadingId);
+                if (loadingEl) loadingEl.remove();
+                if (data.error) {
+                    showToast('发送失败: ' + data.error, true);
+                    container.innerHTML += `<div class="chat-msg assistant">
+                        发送失败，请重试
+                        <span class="msg-time">${new Date().toLocaleTimeString()}</span>
+                    </div>`;
+                } else {
+                    renderChatMessages(data.messages || []);
+                }
+            } catch (e) {
+                const loadingEl = document.getElementById(loadingId);
+                if (loadingEl) loadingEl.remove();
+                container.innerHTML += `<div class="chat-msg assistant">
+                    网络错误，请重试
+                    <span class="msg-time">${new Date().toLocaleTimeString()}</span>
+                </div>`;
+                showToast('网络错误，请重试', true);
+            } finally {
+                input.disabled = false;
+                sendBtn.disabled = false;
+                input.focus();
+            }
+        }
+        async function startScan() {
+            if (isScanning) return;
+            isScanning = true;
+            const btn = document.getElementById('searchBtn');
+            const statusText = document.getElementById('statusText');
+            const resultCard = document.getElementById('resultCard');
+            const resultContent = document.getElementById('resultContent');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span> 搜索中...';
+            statusText.textContent = '\ue033 正在搜索车辆，请稍候...';
+            statusText.style.color = '#60a5fa';
+            resultCard.style.display = 'none';
+            try {
+                const [wifiResult, btResult] = await Promise.all([
+                    fetch('/api/club/scan-wifi').then(res => res.json()),
+                    fetch('/api/club/scan-bluetooth').then(res => res.json())
+                ]);
+                const combined = mergeResults(wifiResult, btResult);
+                currentNearbyBrands = combined.brands || [];
+                document.getElementById('resultBadge').textContent = combined.total + ' 辆';
+                if (combined.brands && combined.brands.length > 0) {
+                    renderResults(combined);
+                    resultCard.style.display = 'block';
+                    statusText.textContent = '\ue013 搜索完成，发现 ' + combined.total + ' 辆车，共 ' + combined.brands.length + ' 种品牌';
+                    statusText.style.color = '#10b981';
+                } else {
+                    resultContent.innerHTML = `<div class="empty-state"><div class="icon">\ue05d</div><p>附近未检测到车辆</p><p style="font-size:13px;color:#64748b;margin-top:8px;">请确保车辆Wi-Fi或蓝牙已开启</p></div>`;
+                    resultCard.style.display = 'block';
+                    statusText.textContent = '\ue05d 搜索完成，未发现车辆';
+                    statusText.style.color = '#f59e0b';
+                }
+                await renderFriends(combined.brands || []);
+            } catch (error) {
+                console.error('搜索失败:', error);
+                statusText.textContent = '\ue021 搜索失败: ' + error.message;
+                statusText.style.color = '#ef4444';
+                await renderFriends([]);
+            } finally {
+                isScanning = false;
+                btn.disabled = false;
+                btn.innerHTML = '\ue05d 开始搜索';
+            }
+        }
+        function mergeResults(wifiData, btData) {
+            const brandMap = {};
+            let total = 0;
+            if (wifiData.brand_details) {
+                for (const [brand, details] of Object.entries(wifiData.brand_details)) {
+                    const wifiCount = details.wifi || 0;
+                    const wifiSignal = details.best_signal || -110;
+                    const wifiDistance = details.distance !== undefined && details.distance !== null ? details.distance : null;
+                    if (brandMap[brand]) {
+                        brandMap[brand].wifi = wifiCount;
+                        brandMap[brand].total += wifiCount;
+                        if (wifiSignal > brandMap[brand].best_signal) {
+                            brandMap[brand].best_signal = wifiSignal;
+                            brandMap[brand].distance = wifiDistance;
+                        }
+                    } else {
+                        brandMap[brand] = { 
+                            wifi: wifiCount, 
+                            bt: 0, 
+                            total: wifiCount, 
+                            best_signal: wifiSignal,
+                            distance: wifiDistance 
+                        };
+                    }
+                    total += wifiCount;
+                }
+            } else if (wifiData.brands) {
+                for (const [brand, count] of Object.entries(wifiData.brands)) {
+                    if (brandMap[brand]) {
+                        brandMap[brand].wifi = count;
+                        brandMap[brand].total += count;
+                    } else {
+                        brandMap[brand] = { wifi: count, bt: 0, total: count, best_signal: -110, distance: null };
+                    }
+                    total += count;
+                }
+            }
+            if (btData.brand_details) {
+                for (const [brand, details] of Object.entries(btData.brand_details)) {
+                    const btCount = details.bt || 0;
+                    const btSignal = details.best_signal || -110;
+                    const btDistance = details.distance !== undefined && details.distance !== null ? details.distance : null;
+                    if (brandMap[brand]) {
+                        brandMap[brand].bt = btCount;
+                        brandMap[brand].total += btCount;
+                        if (btSignal > brandMap[brand].best_signal) {
+                            brandMap[brand].best_signal = btSignal;
+                            brandMap[brand].distance = btDistance;
+                        }
+                    } else {
+                        brandMap[brand] = { 
+                            wifi: 0, 
+                            bt: btCount, 
+                            total: btCount, 
+                            best_signal: btSignal,
+                            distance: btDistance 
+                        };
+                    }
+                    total += btCount;
+                }
+            } else if (btData.brands) {
+                for (const [brand, count] of Object.entries(btData.brands)) {
+                    if (brandMap[brand]) {
+                        brandMap[brand].bt = count;
+                        brandMap[brand].total += count;
+                    } else {
+                        brandMap[brand] = { wifi: 0, bt: count, total: count, best_signal: -110, distance: null };
+                    }
+                    total += count;
+                }
+            }
+            const sorted = Object.entries(brandMap).sort((a, b) => b[1].total - a[1].total)
+                .map(([brand, data]) => ({ 
+                    brand: brand, 
+                    total: data.total, 
+                    wifi: data.wifi || 0, 
+                    bt: data.bt || 0,
+                    best_signal: data.best_signal || -110,
+                    distance: data.distance !== undefined && data.distance !== null ? data.distance : null
+                }));
+            return { brands: sorted, total: total };
+        }
+        function getDistanceDisplay(distance) {
+            if (distance === null || distance === undefined) return '未知';
+            if (distance < 1) return '< 1m';
+            if (distance < 20) return distance.toFixed(1) + 'm';
+            return '≥ 20m';
+        }
+        function getDistanceClass(distance) {
+            if (distance === null || distance === undefined) return '';
+            if (distance < 7) return '';
+            if (distance < 13) return 'medium';
+            return 'far';
+        }
+        function renderResults(data) {
+            const container = document.getElementById('resultContent');
+            let listHtml = '<div class="brand-list">';
+            data.brands.forEach(item => {
+                const isTop = item.total >= 3;
+                let sourceEmojis = '';
+                if (item.wifi > 0) sourceEmojis += '\ue07f';
+                if (item.bt > 0) sourceEmojis += '\ue084';
+                let detailParts = [];
+                if (item.wifi > 0) detailParts.push('\ue07f' + item.wifi);
+                if (item.bt > 0) detailParts.push('\ue084' + item.bt);
+                const detailText = detailParts.length > 0 ? detailParts.join(' ') : '';
+                const distanceText = getDistanceDisplay(item.distance);
+                const distanceClass = getDistanceClass(item.distance);
+                const distanceEmoji = item.distance !== null && item.distance < 7 ? '\ue022' : 
+                                     (item.distance !== null && item.distance < 13 ? '\ue025' : '\ue024');
+                listHtml += `<div class="brand-item">
+                    <span class="brand-name">${item.brand}<span class="source-tag">${sourceEmojis}</span></span>
+                    <div class="brand-info-wrap" style="display:flex;align-items:center;gap:8px;">
+                        <span class="distance-tag ${distanceClass}">${distanceEmoji} ${distanceText}</span>
+                        <span class="brand-count ${isTop ? 'highlight' : ''}">${item.total} 辆 <span class="detail-count">${detailText}</span></span>
+                        <button class="action-btn add-btn" onclick="addFriend('${item.brand}')" title="添加为车友">\ue050</button>
+                    </div>
+                </div>`;
+            });
+            listHtml += '</div>';
+            container.innerHTML = listHtml;
+        }
+        document.addEventListener('DOMContentLoaded', function() {
+            renderFriends([]);
+            setTimeout(startScan, 500);
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <link rel="icon" type="image/png" href="/api/icon/resource.png"/>
+    <title>资源管理 - 弦月UGV</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: "MiSans", system-ui, -apple-system, sans-serif; }
+        html, body { height: 100%; }
+        body { background: #f5f5f7; color: #1d1d1f; display: flex; height: 100vh; overflow: hidden; }
+        .sidebar { width: 220px; background: #ffffff; border-right: 1px solid #e5e5e7; padding: 24px 0; display: flex; flex-direction: column; flex-shrink: 0; }
+        .sidebar-title { font-size: 24px; font-weight: 500; padding: 0 24px 26px; display: flex; align-items: center; gap: 10px; }
+        .sidebar-title img { width: 26px; height: 26px; border-radius: 6px; }
+        .sidebar-menu { list-style: none; flex: 1; overflow-y: auto; }
+        .sidebar-item { display: flex; align-items: center; gap: 12px; padding: 12px 24px; font-size: 15px; cursor: pointer; transition: background-color 0.2s; color: #1d1d1f; }
+        .sidebar-item:hover { background: #f5f5f7; }
+        .sidebar-item.active { background: #f0f0f2; border-radius: 0 12px 12px 0; color: #007aff; }
+        .sidebar-item .icon { font-size: 18px; }
+        .content { flex: 1; padding: 30px 34px; overflow-y: auto; }
+        .content-page { display: none; }
+        .content-page.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+        .content-section { margin-bottom: 32px; }
+        .section-title { font-size: 13.5px; color: #6e6e73; margin-bottom: 14px; font-weight: 500; letter-spacing: 0.2px; }
+        .setting-card { background: #ffffff; border-radius: 12px; overflow: hidden; padding: 20px; }
+        .preview-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
+        .media-card { background: #f9f9fb; border: 1px solid #f0f0f2; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+        .preview { position: relative; width: 100%; aspect-ratio: 16/9; border-radius: 12px; background: #eef4ff; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+        .preview.round { aspect-ratio: 1; width: 120px; height: 120px; border-radius: 50%; margin: 0 auto; }
+        .preview .preview-emoji { font-size: 42px; color: #b6c9e6; }
+        .preview.round .preview-emoji { font-size: 52px; }
+        .preview .preview-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: none; }
+        .card-label { font-size: 14px; font-weight: 500; text-align: center; color: #1d1d1f; }
+        .upload-row { display: flex; gap: 8px; }
+        .upload-btn { flex: 1; padding: 10px; border-radius: 10px; border: none; background: #007aff; color: #fff; font-size: 13.5px; font-weight: 600; cursor: pointer; transition: all .2s; font-family: inherit; }
+        .upload-btn:hover { background: #0055bb; }
+        .upload-btn:active { transform: scale(0.97); }
+        .upload-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .hint { font-size: 12.5px; color: #86868b; line-height: 1.7; margin-top: 12px; }
+        .inline-upload { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+        .inline-upload .upload-btn { flex: 0 0 auto; padding: 10px 22px; }
+        .inline-upload input[type="text"] { flex: 1; min-width: 180px; padding: 10px 14px; border-radius: 10px; border: 1px solid #e5e5e7; background: #f9f9fb; color: #1d1d1f; font-size: 14px; outline: none; transition: border-color .2s; }
+        .inline-upload input[type="text"]:focus { border-color: #007aff; background: #fff; }
+        .file-list { display: flex; flex-direction: column; gap: 8px; max-height: 460px; overflow-y: auto; padding-right: 4px; }
+        .file-list::-webkit-scrollbar { width: 5px; }
+        .file-list::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.12); border-radius: 3px; }
+        .file-item { display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: #f9f9fb; border: 1px solid #f0f0f2; border-radius: 12px; transition: background .15s; }
+        .file-item:hover { background: #f2f4f7; }
+        .file-thumb { width: 44px; height: 44px; border-radius: 10px; flex-shrink: 0; background: #2563eb; display: flex; align-items: center; justify-content: center; font-size: 20px; overflow: hidden; color: #fff; }
+        .file-thumb img { width: 100%; height: 100%; object-fit: cover; }
+        .file-info { flex: 1; min-width: 0; }
+        .file-name { font-size: 14px; font-weight: 500; color: #1d1d1f; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .file-meta { font-size: 11.5px; color: #86868b; margin-top: 3px; }
+        .file-action { flex-shrink: 0; display: flex; gap: 6px; }
+        .mini-btn { padding: 6px 14px; border-radius: 16px; border: none; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: all .2s; font-family: inherit; }
+        .mini-btn:hover { transform: scale(1.04); }
+        .mini-btn.delete { background: #ffeceb; color: #ff3b30; }
+        .mini-btn.delete:hover { background: #ffdcd9; }
+        .mini-btn.use { background: #e9f9ee; color: #34c759; }
+        .mini-btn.use:hover { background: #d5f3de; }
+        .mini-btn.current { background: #eef4ff; color: #007aff; cursor: default; }
+        .mini-btn.lyrics { background: #eef4ff; color: #007aff; }
+        .mini-btn.lyrics:hover { background: #dceaff; }
+        .mini-btn.upload { background: #f3eaff; color: #8b5cf6; }
+        .mini-btn.upload:hover { background: #e9ddff; }
+        .lyrics-modal { position: fixed; inset: 0; background: rgba(15,23,42,0.45); display: none; align-items: center; justify-content: center; padding: 20px; z-index: 2000; }
+        .lyrics-modal.active { display: flex; animation: fadeIn .2s ease; }
+        .lyrics-modal-box { width: min(760px, 100%); max-height: 90vh; display: flex; flex-direction: column; background: #fff; border-radius: 16px; overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,0.24); }
+        .lyrics-modal-head { padding: 16px 20px; border-bottom: 1px solid #ececf0; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        .lyrics-modal-head strong { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .lyrics-modal-head span { font-size: 12px; color: #86868b; flex-shrink: 0; }
+        .lyrics-modal-body { padding: 16px 20px; display: flex; flex-direction: column; min-height: 0; }
+        .lyrics-editor { width: 100%; flex: 1; min-height: 320px; font-family: Consolas, Monaco, monospace; font-size: 13px; line-height: 1.75; background: #f9f9fb; color: #1d1d1f; border: 1px solid #e5e5e7; border-radius: 12px; padding: 12px; resize: vertical; outline: none; transition: border-color .2s, background .2s; }
+        .lyrics-editor:focus { border-color: #007aff; background: #fff; }
+        .lyrics-modal-foot { padding: 14px 20px; border-top: 1px solid #ececf0; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+        .lyrics-modal-actions { display: flex; gap: 10px; flex-shrink: 0; }
+        .secondary-btn { padding: 9px 20px; border-radius: 10px; border: 1px solid #e5e5e7; background: #fff; color: #1d1d1f; font-size: 13.5px; font-weight: 600; cursor: pointer; font-family: inherit; transition: background .2s; }
+        .secondary-btn:hover { background: #f5f5f7; }
+        .empty { text-align: center; color: #86868b; padding: 34px 10px; font-size: 13px; }
+        .record-status { padding: 11px 14px; border-radius: 10px; background: #f9f9fb; border: 1px solid #f0f0f2; font-size: 13.5px; color: #1d1d1f; margin-top: 12px; }
+        .record-status.recording { color: #ff3b30; background: #ffeceb; border-color: #ffd0cc; animation: pulse 1.2s infinite; }
+        @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.6; } }
+        .record-status.success { color: #34c759; background: #e9f9ee; border-color: #cfefd9; }
+        .record-status.error { color: #ff3b30; background: #ffeceb; border-color: #ffd0cc; }
+        .memory-textarea { width: 100%; min-height: 380px; margin-top: 8px; font-family: Consolas, Monaco, monospace; font-size: 13px; line-height: 1.75; background: #f9f9fb; color: #1d1d1f; border: 1px solid #e5e5e7; border-radius: 12px; padding: 12px; resize: vertical; outline: none; transition: border-color .2s, background .2s; }
+        .memory-textarea:focus { border-color: #007aff; background: #fff; }
+        .toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(12px); background: #34c759; color: #fff; padding: 12px 24px; border-radius: 12px; font-size: 14px; z-index: 9999; opacity: 0; transition: all .28s ease; pointer-events: none; max-width: 80%; text-align: center; box-shadow: 0 8px 24px rgba(0,0,0,0.15); }
+        .toast.error { background: #ff3b30; }
+        .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+        .back-btn { position: fixed; top: 20px; right: 20px; font-size: 26px; background: rgba(255,255,255,0.95); border: 1px solid rgba(0,0,0,0.1); border-radius: 50%; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all .2s; color: #333; text-decoration: none; z-index: 1000; box-shadow: 0 2px 12px rgba(0,0,0,0.1); }
+        .back-btn:hover { background: #fff; transform: scale(1.05); }
+        .media-card { transition: transform .22s cubic-bezier(.22,.61,.36,1), box-shadow .26s ease, border-color .26s ease; }
+        .media-card:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(0,0,0,.08); border-color: #e2eaf6; }
+        .file-item { transition: background .18s ease, transform .18s ease, border-color .2s ease; }
+        .file-item:hover { transform: translateX(2px); border-color: #e2eaf6; }
+        .setting-card { box-shadow: 0 1px 2px rgba(0,0,0,.04), 0 10px 26px rgba(0,0,0,.04); transition: box-shadow .28s ease; }
+        .setting-card:hover { box-shadow: 0 1px 2px rgba(0,0,0,.05), 0 14px 32px rgba(0,0,0,.07); }
+        .preview-img { transition: transform .4s cubic-bezier(.22,.61,.36,1); }
+        .media-card:hover .preview-img { transform: scale(1.04); }
+        input[type="file"] { display: none; }
+        @media (max-width: 768px) {
+            .back-btn { top: 12px; right: 12px; width: 40px; height: 40px; font-size: 20px; }
+            .sidebar { width: 78px; }
+            .sidebar-title { justify-content: center; padding: 0 0 20px; font-size: 20px; }
+            .sidebar-title span { display: none; }
+            .sidebar-item { justify-content: center; padding: 14px 0; }
+            .sidebar-item span:last-child { display: none; }
+            .content { padding: 16px; }
+            .setting-card { padding: 14px; }
+            .memory-textarea { min-height: 260px; }
+        }
+    </style>
+    <link rel="stylesheet" href="/dist/css/icons.css">
+    <script src="/dist/js/icons.js"></script>
+</head>
+<body>
+<a href="javascript:window.close()" class="back-btn" title="返回"><svg class="icon"><use href="/dist/assets/icons.svg#back"></use></svg></a>
+<div class="sidebar">
+    <div class="sidebar-title">
+        <img src="/api/icon/resource.png" alt="icon" onerror="this.style.display='none'">
+        <span>资源管理</span>
+    </div>
+    <ul class="sidebar-menu">
+        <li class="sidebar-item active" data-page="avatar"><span class="icon"><svg class="icon"><use href="/dist/assets/icons.svg#user-round"></use></svg></span><span>头像</span></li>
+        <li class="sidebar-item" data-page="wallpaper"><span class="icon"><svg class="icon"><use href="/dist/assets/icons.svg#image"></use></svg></span><span>壁纸</span></li>
+        <li class="sidebar-item" data-page="music"><span class="icon"><svg class="icon"><use href="/dist/assets/icons.svg#music"></use></svg></span><span>音乐</span></li>
+        <li class="sidebar-item" data-page="vrm"><span class="icon"><svg class="icon"><use href="/dist/assets/icons.svg#person"></use></svg></span><span>VRM资源</span></li>
+        <li class="sidebar-item" data-page="voiceprint"><span class="icon"><svg class="icon"><use href="/dist/assets/icons.svg#mic"></use></svg></span><span>声纹管理</span></li>
+        <li class="sidebar-item" data-page="memory"><span class="icon"><svg class="icon"><use href="/dist/assets/icons.svg#brain"></use></svg></span><span>记忆管理</span></li>
+    </ul>
+</div>
+<div class="content">
+    <div class="content-page active" id="page-avatar">
+        <div class="content-section">
+            <div class="section-title"><svg class="icon"><use href="/dist/assets/icons.svg#user-round"></use></svg> 用户与助手头像</div>
+            <div class="setting-card">
+                <div class="preview-grid">
+                    <div class="media-card">
+                        <div class="preview round">
+                            <div class="preview-emoji"><svg class="icon"><use href="/dist/assets/icons.svg#user"></use></svg></div>
+                            <img class="preview-img" id="img-user" alt="用户头像">
+                        </div>
+                        <div class="card-label">用户头像</div>
+                        <div class="upload-row"><button class="upload-btn" data-upload="user_avatar">上传替换</button></div>
+                    </div>
+                    <div class="media-card">
+                        <div class="preview round">
+                            <div class="preview-emoji"><svg class="icon"><use href="/dist/assets/icons.svg#bot"></use></svg></div>
+                            <img class="preview-img" id="img-asst" alt="助手头像">
+                        </div>
+                        <div class="card-label">助手头像</div>
+                        <div class="upload-row"><button class="upload-btn" data-upload="asst_avatar">上传替换</button></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="content-page" id="page-wallpaper">
+        <div class="content-section">
+            <div class="section-title"><svg class="icon"><use href="/dist/assets/icons.svg#clock"></use></svg> 锁屏壁纸</div>
+            <div class="setting-card">
+                <div class="preview-grid" id="periodWallpaperRow">
+                    <div class="empty" style="grid-column:1/-1;">加载中...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="content-page" id="page-music">
+        <div class="content-section">
+            <div class="section-title"><svg class="icon"><use href="/dist/assets/icons.svg#music"></use></svg> 音乐管理</div>
+            <div class="setting-card">
+                <div class="inline-upload">
+                    <button class="upload-btn" data-upload="music"><svg class="icon"><use href="/dist/assets/icons.svg#upload"></use></svg> 上传音乐</button>
+                    <button class="upload-btn" data-upload="album_art"><svg class="icon"><use href="/dist/assets/icons.svg#image"></use></svg> 上传专辑封面</button>
+                </div>
+                <div style="height:14px;"></div>
+                <div class="file-list" id="musicList">
+                    <div class="empty">加载中…</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="content-page" id="page-vrm">
+        <div class="content-section">
+            <div class="section-title"><svg class="icon"><use href="/dist/assets/icons.svg#sunrise"></use></svg> VRM 网页背景图</div>
+            <div class="setting-card">
+                <div class="preview-grid">
+                    <div class="media-card" style="grid-column:1/-1;">
+                        <div class="preview" style="aspect-ratio:16/9;">
+                            <div class="preview-emoji"><svg class="icon"><use href="/dist/assets/icons.svg#sunrise"></use></svg></div>
+                            <img class="preview-img" id="img-vrm-bg" alt="VRM背景">
+                        </div>
+                        <div class="card-label">VRM角色网页背景</div>
+                        <div class="upload-row"><button class="upload-btn" data-upload="vrm_bg">上传替换</button></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="content-section">
+            <div class="section-title"><svg class="icon"><use href="/dist/assets/icons.svg#person"></use></svg> VRM 模型文件</div>
+            <div class="setting-card">
+                <div class="inline-upload">
+                    <button class="upload-btn" data-upload="vrm_model"><svg class="icon"><use href="/dist/assets/icons.svg#upload"></use></svg> 上传 VRM 模型</button>
+                </div>
+                <div class="file-list" id="vrmList">
+                    <div class="empty">加载中…</div>
+                </div>
+                <div class="hint">当前使用：<span id="currentVrm">-</span></div>
+            </div>
+        </div>
+    </div>
+    <div class="content-page" id="page-voiceprint">
+        <div class="content-section">
+            <div class="section-title"><svg class="icon"><use href="/dist/assets/icons.svg#mic"></use></svg> 录入新声纹</div>
+            <div class="setting-card">
+                <div class="inline-upload">
+                    <input type="text" id="voiceprintName" placeholder="输入名字（如：爸爸、妈妈）" maxlength="32">
+                    <button class="upload-btn" id="voiceprintRecordBtn" onclick="startVoiceprintRecord()"><svg class="icon"><use href="/dist/assets/icons.svg#mic"></use></svg> 开始录音（5 秒）</button>
+                </div>
+                <div class="record-status" id="voiceprintStatus">点击按钮，对麦克风说出你的名字或一段话，5 秒后自动保存</div>
+            </div>
+        </div>
+        <div class="content-section">
+            <div class="section-title"><svg class="icon"><use href="/dist/assets/icons.svg#clipboard"></use></svg> 已录入的声纹</div>
+            <div class="setting-card">
+                <div class="file-list" id="voiceprintList">
+                    <div class="empty">加载中...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="content-page" id="page-memory">
+        <div class="content-section">
+            <div class="section-title"><svg class="icon"><use href="/dist/assets/icons.svg#brain"></use></svg> 工作记忆（上下文记忆）</div>
+            <div class="setting-card">
+                <div class="inline-upload">
+                    <button class="upload-btn" onclick="exportWorkMemory()"><svg class="icon"><use href="/dist/assets/icons.svg#upload"></use></svg> 导出工作记忆</button>
+                    <button class="upload-btn" onclick="importWorkMemory()"><svg class="icon"><use href="/dist/assets/icons.svg#download"></use></svg> 导入工作记忆</button>
+                </div>
+            </div>
+        </div>
+        <div class="content-section">
+            <div class="section-title"><svg class="icon"><use href="/dist/assets/icons.svg#books"></use></svg> 长期记忆（三维记忆）</div>
+            <div class="setting-card">
+                <div class="inline-upload">
+                    <button class="upload-btn" onclick="loadLongMemory()"><svg class="icon"><use href="/dist/assets/icons.svg#refresh"></use></svg> 刷新内容</button>
+                    <button class="upload-btn" onclick="exportLongMemory()"><svg class="icon"><use href="/dist/assets/icons.svg#upload"></use></svg> 导出</button>
+                    <button class="upload-btn" onclick="importLongMemory()"><svg class="icon"><use href="/dist/assets/icons.svg#download"></use></svg> 导入</button>
+                    <button class="upload-btn" onclick="saveLongMemory()"><svg class="icon"><use href="/dist/assets/icons.svg#save"></use></svg> 保存修改</button>
+                </div>
+                <textarea id="longMemoryContent" class="memory-textarea" placeholder="正在加载长期记忆..."></textarea>
+            </div>
+        </div>
+    </div>
+</div>
+<input type="file" id="fileInput" accept="*/*">
+<div class="lyrics-modal" id="lyricsModal">
+    <div class="lyrics-modal-box">
+        <div class="lyrics-modal-head"><strong id="lyricsTitle">歌词编辑</strong><span id="lyricsSongName"></span></div>
+        <div class="lyrics-modal-body"><textarea class="lyrics-editor" id="lyricsContent" placeholder="[00:00.00]第一句歌词&#10;[00:03.50]第二句歌词"></textarea></div>
+        <div class="lyrics-modal-foot">
+            <div class="lyrics-modal-actions">
+                <button class="secondary-btn" id="lyricsCancel">取消</button>
+                <button class="upload-btn" id="lyricsSave" style="flex:0 0 auto;padding:9px 22px;">保存歌词</button>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+    const PERIOD_LABELS = {
+        morning: '\ue06a 早晨 (5-9点)',
+        daytime: '\ue069 白天 (9-17点)',
+        evening: '\ue06b 黄昏 (17-20点)',
+        night: '\ue040 夜晚 (20-5点)'
+    };
+    let pendingType = null;
+    let pendingMusic = '';
+    const fileInput = document.getElementById('fileInput');
+    function showToast(msg, isError) {
+        var el = document.getElementById('toast');
+        el.textContent = msg;
+        el.className = 'toast show' + (isError ? ' error' : '');
+        clearTimeout(el._t);
+        el._t = setTimeout(function(){ el.className = 'toast'; }, 2600);
+    }
+    function escapeHtml(s) {
+        if (!s) return '';
+        return String(s).replace(/[&<>"]/g, function(m){
+            return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m];
+        });
+    }
+    function formatSize(bytes) {
+        if (bytes < 1024) return bytes + ' B';
+        if (bytes < 1024*1024) return (bytes/1024).toFixed(1) + ' KB';
+        if (bytes < 1024*1024*1024) return (bytes/(1024*1024)).toFixed(1) + ' MB';
+        return (bytes/(1024*1024*1024)).toFixed(2) + ' GB';
+    }
+    function setPreview(imgId, url) {
+        var img = document.getElementById(imgId);
+        if (!img) return;
+        if (!url) { img.style.display = 'none'; img.removeAttribute('src'); return; }
+        var sep = url.indexOf('?') >= 0 ? '&' : '?';
+        img.onload  = function(){ img.style.display = 'block'; };
+        img.onerror = function(){ img.style.display = 'none'; };
+        img.src = url + sep + '_t=' + Date.now();
+    }
+    document.querySelectorAll('.sidebar-item').forEach(function(item){
+        item.addEventListener('click', function(){
+            document.querySelectorAll('.sidebar-item').forEach(function(x){ x.classList.remove('active'); });
+            document.querySelectorAll('.content-page').forEach(function(p){ p.classList.remove('active'); });
+            item.classList.add('active');
+            var target = document.getElementById('page-' + item.dataset.page);
+            if (target) target.classList.add('active');
+            if (item.dataset.page === 'memory') loadLongMemory();
+            if (item.dataset.page === 'voiceprint') loadVoiceprints();
+            if (item.dataset.page === 'wallpaper') loadPeriodWallpapers();
+        });
+    });
+    function bindUploadButtons(root) {
+        (root || document).querySelectorAll('button[data-upload]').forEach(function(btn){
+            if (btn._bound) return;
+            btn._bound = true;
+            btn.addEventListener('click', function(){
+                pendingType = btn.dataset.upload;
+                pendingMusic = btn.dataset.music || '';
+                var accept = '*/*';
+                if (pendingType === 'music') accept = 'audio/*,.mp3,.flac,.wav,.m4a,.ogg,.aac';
+                else if (pendingType === 'lyrics') accept = '.lrc,.txt';
+                else if (pendingType === 'album_art' || pendingType === 'vrm_bg'
+                         || pendingType === 'user_avatar' || pendingType === 'asst_avatar'
+                         || pendingType.indexOf('wallpaper_') === 0) accept = 'image/*';
+                else if (pendingType === 'vrm_model') accept = '.vrm';
+                fileInput.accept = accept;
+                fileInput.value = '';
+                fileInput.click();
+            });
+        });
+    }
+    bindUploadButtons(document);
+    fileInput.addEventListener('change', function(){
+        if (!fileInput.files || !fileInput.files[0]) return;
+        var file = fileInput.files[0];
+        var formData = new FormData();
+        formData.append('type', pendingType);
+        formData.append('file', file);
+        if (pendingType === 'music' || pendingType === 'album_art' || pendingType === 'lyrics') {
+            formData.append('filename', pendingType === 'lyrics' ? pendingMusic : file.name);
+        }
+        showToast('\ue033 上传中，请稍候…');
+        fetch('/api/resource/upload', { method: 'POST', body: formData })
+            .then(function(r){ return r.json(); })
+            .then(function(d){
+                if (d.success) {
+                    showToast('\ue013 ' + d.message);
+                    loadAll();
+                    loadPeriodWallpapers();
+                } else {
+                    showToast('\ue021 ' + d.message, true);
+                }
+            }).catch(function(e){
+                console.error(e);
+                showToast('\ue021 上传失败：' + e.message, true);
+            });
+    });
+    function renderMusic(list) {
+        var container = document.getElementById('musicList');
+        if (!list.length) { container.innerHTML = '<div class="empty">暂无音乐文件</div>'; return; }
+        var html = '';
+        list.forEach(function(m){
+            var thumbHTML = m.album_art
+                ? '<img src="' + m.album_art + '" onerror="this.style.display=\'none\';this.parentElement.textContent=\'\ue042\';">'
+                : '\ue042';
+            html += '<div class="file-item">' +
+                        '<div class="file-thumb">' + thumbHTML + '</div>' +
+                        '<div class="file-info">' +
+                            '<div class="file-name">' + escapeHtml(m.name) + '</div>' +
+                            '<div class="file-meta">' + formatSize(m.size) + ' · ' + (m.album_art ? '含封面' : '无封面') + ' · ' + (m.lyrics ? '含歌词' : '无歌词') + '</div>' +
+                        '</div>' +
+                        '<div class="file-action">' +
+                            '<button class="mini-btn lyrics" data-lyrics-edit="' + escapeHtml(m.name) + '">' + (m.lyrics ? '编辑歌词' : '写歌词') + '</button>' +
+                            '<button class="mini-btn upload" data-upload="lyrics" data-music="' + escapeHtml(m.name) + '">上传歌词</button>' +
+                            (m.lyrics ? '<button class="mini-btn delete" data-del-type="lyrics" data-del-name="' + escapeHtml(m.lyrics) + '">删歌词</button>' : '') +
+                            '<button class="mini-btn delete" data-del-type="music" data-del-name="' + escapeHtml(m.name) + '">删除</button>' +
+                        '</div>' +
+                    '</div>';
+        });
+        container.innerHTML = html;
+        bindDelete();
+        bindUploadButtons(container);
+        container.querySelectorAll('button[data-lyrics-edit]').forEach(function(btn){
+            btn.addEventListener('click', function(){ openLyricsEditor(btn.dataset.lyricsEdit); });
+        });
+    }
+    function openLyricsEditor(musicName) {
+        var stem = musicName.replace(/\.[^.]+$/, '');
+        var name = stem + '.lrc';
+        var modal = document.getElementById('lyricsModal');
+        var content = document.getElementById('lyricsContent');
+        document.getElementById('lyricsTitle').textContent = '歌词管理 · ' + name;
+        document.getElementById('lyricsSongName').textContent = musicName;
+        content.value = '加载中…';
+        content.dataset.name = name;
+        modal.classList.add('active');
+        fetch('/api/resource/lyrics/read?name=' + encodeURIComponent(name))
+            .then(function(r){ return r.json(); })
+            .then(function(d){
+                if (d.success) {
+                    content.value = d.content || '';
+                    content.placeholder = d.exists ? '' : '还没有歌词，按 [mm:ss.xx]歌词 的格式编写即可';
+                } else {
+                    showToast('\ue021 ' + d.message, true);
+                    content.value = '';
+                }
+            }).catch(function(e){
+                showToast('\ue021 读取歌词失败：' + e.message, true);
+                content.value = '';
+            });
+    }
+    function closeLyricsEditor() {
+        document.getElementById('lyricsModal').classList.remove('active');
+    }
+    function saveLyrics() {
+        var content = document.getElementById('lyricsContent');
+        var btn = document.getElementById('lyricsSave');
+        btn.disabled = true;
+        fetch('/api/resource/lyrics/save', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({name: content.dataset.name, content: content.value})
+        }).then(function(r){ return r.json(); })
+          .then(function(d){
+            if (d.success) { showToast('\ue013 ' + d.message); closeLyricsEditor(); loadAll(); }
+            else { showToast('\ue021 ' + d.message, true); }
+            btn.disabled = false;
+        }).catch(function(){
+            showToast('\ue021 网络错误', true);
+            btn.disabled = false;
+        });
+    }
+    function renderVrm(list) {
+        var container = document.getElementById('vrmList');
+        if (!list.length) { container.innerHTML = '<div class="empty">暂无VRM模型</div>'; return; }
+        var html = '';
+        list.forEach(function(v){
+            html += '<div class="file-item">' +
+                        '<div class="file-thumb">\ue04a</div>' +
+                        '<div class="file-info">' +
+                            '<div class="file-name">' + escapeHtml(v.name) + '</div>' +
+                            '<div class="file-meta">' + formatSize(v.size) + '</div>' +
+                        '</div>' +
+                        '<div class="file-action">' +
+                            (v.is_current
+                                ? '<span class="mini-btn current">当前使用</span>'
+                                : '<button class="mini-btn use" data-use-vrm="' + escapeHtml(v.name) + '">使用</button>') +
+                            (v.is_current ? '' :
+                                '<button class="mini-btn delete" data-del-type="vrm_model" data-del-name="' + escapeHtml(v.name) + '">删除</button>') +
+                        '</div>' +
+                    '</div>';
+        });
+        container.innerHTML = html;
+        bindDelete();
+        document.querySelectorAll('button[data-use-vrm]').forEach(function(btn){
+            btn.addEventListener('click', function(){
+                var name = btn.dataset.useVrm;
+                if (!confirm('切换到模型「' + name + '」？切换后请重启程序生效。')) return;
+                btn.disabled = true; btn.textContent = '切换中…';
+                fetch('/api/resource/set-vrm-model', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({name: name})
+                }).then(function(r){ return r.json(); })
+                  .then(function(d){
+                    if (d.success) { showToast('\ue013 ' + d.message); loadAll(); }
+                    else { showToast('\ue021 ' + d.message, true); btn.disabled = false; btn.textContent = '使用'; }
+                }).catch(function(){
+                    showToast('\ue021 网络错误', true);
+                    btn.disabled = false; btn.textContent = '使用';
+                });
+            });
+        });
+    }
+    function bindDelete() {
+        document.querySelectorAll('button[data-del-type]').forEach(function(btn){
+            if (btn._bound) return;
+            btn._bound = true;
+            btn.addEventListener('click', function(){
+                var type = btn.dataset.delType;
+                var name = btn.dataset.delName;
+                if (!confirm('确定要删除「' + name + '」吗？')) return;
+                btn.disabled = true; btn.textContent = '删除中…';
+                fetch('/api/resource/delete', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({type: type, name: name})
+                }).then(function(r){ return r.json(); })
+                  .then(function(d){
+                    if (d.success) { showToast('\ue013 ' + d.message); loadAll(); }
+                    else { showToast('\ue021 ' + d.message, true); btn.disabled = false; btn.textContent = '删除'; }
+                }).catch(function(){
+                    showToast('\ue021 网络错误', true);
+                    btn.disabled = false; btn.textContent = '删除';
+                });
+            });
+        });
+    }
+    function loadAll() {
+        fetch('/api/resource/info').then(function(r){ return r.json(); })
+          .then(function(d){
+            setPreview('img-user',      d.user_avatar_url);
+            setPreview('img-asst',      d.asst_avatar_url);
+            setPreview('img-vrm-bg',    d.vrm_bg_url);
+            renderMusic(d.music_files || []);
+            renderVrm(d.vrm_models || []);
+            document.getElementById('currentVrm').textContent = d.current_vrm || '-';
+        }).catch(function(e){
+            console.error(e);
+            document.getElementById('musicList').innerHTML = '<div class="empty">加载失败</div>';
+            document.getElementById('vrmList').innerHTML = '<div class="empty">加载失败</div>';
+        });
+    }
+    loadAll();
+    document.getElementById('lyricsSave').addEventListener('click', saveLyrics);
+    document.getElementById('lyricsCancel').addEventListener('click', closeLyricsEditor);
+    document.getElementById('lyricsModal').addEventListener('click', function(e){
+        if (e.target === this) closeLyricsEditor();
+    });
+    let _voiceprintRecording = false;
+    async function loadVoiceprints() {
+        try {
+            const res = await fetch('/api/voiceprint/list');
+            const d = await res.json();
+            const list = d.items || [];
+            const container = document.getElementById('voiceprintList');
+            if (!list.length) {
+                container.innerHTML = '<div class="empty">暂无已录入的声纹</div>';
+                return;
+            }
+            let html = '';
+            list.forEach(item => {
+                html += '<div class="file-item">' +
+                        '<div class="file-thumb">\ue03d</div>' +
+                        '<div class="file-info">' +
+                            '<div class="file-name">' + escapeHtml(item.name) + '</div>' +
+                            '<div class="file-meta">录入时间：' + escapeHtml(item.created || '-') + '</div>' +
+                        '</div>' +
+                        '<div class="file-action">' +
+                            '<button class="mini-btn delete" data-vp-name="' + escapeHtml(item.name) + '">删除</button>' +
+                        '</div>' +
+                    '</div>';
+            });
+            container.innerHTML = html;
+            container.querySelectorAll('button[data-vp-name]').forEach(btn => {
+                btn.addEventListener('click', function() { deleteVoiceprint(btn.dataset.vpName); });
+            });
+        } catch(e) { console.error(e); }
+    }
+    async function deleteVoiceprint(name) {
+        if (!confirm('确定删除声纹「' + name + '」吗？')) return;
+        try {
+            const res = await fetch('/api/voiceprint/delete', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({name: name})
+            });
+            const d = await res.json();
+            if (d.status === 'success') { showToast('\ue013 已删除'); loadVoiceprints(); }
+            else showToast('\ue021 ' + (d.message || '删除失败'), true);
+        } catch(e) { showToast('\ue021 网络错误', true); }
+    }
+    async function startVoiceprintRecord() {
+        if (_voiceprintRecording) return;
+        const name = (document.getElementById('voiceprintName').value || '').trim();
+        if (!name) { showToast('请先输入名字', true); return; }
+        _voiceprintRecording = true;
+        const btn = document.getElementById('voiceprintRecordBtn');
+        const statusEl = document.getElementById('voiceprintStatus');
+        btn.disabled = true;
+        statusEl.className = 'record-status recording';
+        statusEl.textContent = '\ue03d 正在录音，请说出名字或一段话，5 秒后自动停止...';
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({audio: true});
+            const audioCtx = new (window.AudioContext || window.webkitAudioContext)({sampleRate: 16000});
+            const source = audioCtx.createMediaStreamSource(stream);
+            const processor = audioCtx.createScriptProcessor(4096, 1, 1);
+            const buffers = [];
+            processor.onaudioprocess = (e) => { buffers.push(new Float32Array(e.inputBuffer.getChannelData(0))); };
+            source.connect(processor);
+            processor.connect(audioCtx.destination);
+            await new Promise(r => setTimeout(r, 5000));
+            processor.disconnect();
+            source.disconnect();
+            stream.getTracks().forEach(t => t.stop());
+            if (audioCtx.state !== 'closed') audioCtx.close();
+            let length = buffers.reduce((acc, b) => acc + b.length, 0);
+            if (length === 0) throw new Error('未采集到音频');
+            let merged = new Float32Array(length);
+            let offset = 0;
+            for (const b of buffers) { merged.set(b, offset); offset += b.length; }
+            const int16 = new Int16Array(length);
+            for (let i = 0; i < length; i++) {
+                const s = Math.max(-1, Math.min(1, merged[i]));
+                int16[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
+            }
+            const blob = new Blob([int16.buffer], {type: 'application/octet-stream'});
+            const fd = new FormData();
+            fd.append('name', name);
+            fd.append('audio', blob, 'audio.pcm');
+            statusEl.textContent = '\ue033 正在上传并提取声纹...';
+            const res = await fetch('/api/voiceprint/enroll', {method: 'POST', body: fd});
+            const d = await res.json();
+            if (d.status === 'success') {
+                showToast('\ue013 ' + d.message);
+                statusEl.className = 'record-status success';
+                statusEl.textContent = '\ue013 声纹录入成功';
+                document.getElementById('voiceprintName').value = '';
+                loadVoiceprints();
+            } else {
+                showToast('\ue021 ' + (d.message || '录入失败'), true);
+                statusEl.className = 'record-status error';
+                statusEl.textContent = '\ue021 录入失败：' + (d.message || '未知错误');
+            }
+        } catch(e) {
+            console.error(e);
+            showToast('\ue021 录音失败: ' + (e.message || e), true);
+            statusEl.className = 'record-status error';
+            statusEl.textContent = '\ue021 录音失败：' + (e.message || e);
+        } finally {
+            _voiceprintRecording = false;
+            btn.disabled = false;
+        }
+    }
+    async function loadPeriodWallpapers() {
+        const row = document.getElementById('periodWallpaperRow');
+        if (!row) return;
+        try {
+            const res = await fetch('/api/resource/info', {cache: 'no-store'});
+            const d = await res.json();
+            const map = d.period_wallpapers || {};
+            let html = '';
+            Object.keys(PERIOD_LABELS).forEach(period => {
+                const url = map[period] || '';
+                const imgHtml = url
+                    ? '<img src="' + url + '?v=' + Date.now() + '" style="width:100%;height:100%;object-fit:cover;position:absolute;inset:0;">'
+                    : '<div class="preview-emoji">\ue034</div>';
+                html += '<div class="media-card">' +
+                            '<div class="preview" style="aspect-ratio:16/9;">' + imgHtml + '</div>' +
+                            '<div class="card-label">' + PERIOD_LABELS[period] + '</div>' +
+                            '<div class="upload-row">' +
+                                '<button class="upload-btn" data-upload="wallpaper_' + period + '">上传替换</button>' +
+                            '</div>' +
+                        '</div>';
+            });
+            row.innerHTML = html;
+            bindUploadButtons(row);
+        } catch(e) {
+            console.error(e);
+            row.innerHTML = '<div class="empty" style="grid-column:1/-1;">加载失败</div>';
+        }
+    }
+    loadPeriodWallpapers();
+    function exportWorkMemory() {
+        var a = document.createElement('a');
+        a.href = '/api/memory/work/export';
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(function(){ try { document.body.removeChild(a); } catch(e){} }, 800);
+        showToast('\ue033 已开始下载工作记忆');
+    }
+    function importWorkMemory() {
+        var input = document.createElement('input');
+        input.type = 'file';
+        input.accept = '.json,application/json';
+        input.style.display = 'none';
+        document.body.appendChild(input);
+        input.onchange = async function() {
+            var file = input.files[0];
+            try { document.body.removeChild(input); } catch(e) {}
+            if (!file) return;
+            showToast('\ue033 正在导入工作记忆…');
+            try {
+                var text = await file.text();
+                var data;
+                try { data = JSON.parse(text); }
+                catch(e) { showToast('\ue021 不是合法的 JSON 文件', true); return; }
+                if (!Array.isArray(data)) { showToast('\ue021 工作记忆应为 JSON 数组', true); return; }
+                var res = await fetch('/api/memory/work/import', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                var r = await res.json();
+                if (r.status === 'success') showToast('\ue013 工作记忆已导入（共 ' + (r.count || 0) + ' 条）');
+                else showToast('\ue021 ' + (r.message || '导入失败'), true);
+            } catch (e) {
+                console.error(e);
+                showToast('\ue021 导入失败: ' + e.message, true);
+            }
+        };
+        input.click();
+    }
+    async function loadLongMemory() {
+        var ta = document.getElementById('longMemoryContent');
+        if (ta) ta.value = '正在加载长期记忆...';
+        try {
+            var res = await fetch('/api/memory/long/get');
+            var r = await res.json();
+            if (r.status === 'success') {
+                if (ta) ta.value = r.content || '';
+            } else {
+                showToast('\ue021 ' + (r.message || '读取失败'), true);
+                if (ta) ta.value = '';
+            }
+        } catch (e) {
+            console.error(e);
+            showToast('\ue021 读取失败: ' + e.message, true);
+            if (ta) ta.value = '';
+        }
+    }
+    async function saveLongMemory() {
+        var ta = document.getElementById('longMemoryContent');
+        if (!ta) return;
+        showToast('\ue033 正在保存长期记忆…');
+        try {
+            var res = await fetch('/api/memory/long/save', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ content: ta.value })
+            });
+            var r = await res.json();
+            if (r.status === 'success') showToast('\ue013 长期记忆已保存');
+            else showToast('\ue021 ' + (r.message || '保存失败'), true);
+        } catch (e) {
+            console.error(e);
+            showToast('\ue021 保存失败: ' + e.message, true);
+        }
+    }
+    function exportLongMemory() {
+        var a = document.createElement('a');
+        a.href = '/api/memory/long/export';
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(function(){ try { document.body.removeChild(a); } catch(e){} }, 800);
+        showToast('\ue033 已开始下载长期记忆');
+    }
+    function importLongMemory() {
+        var input = document.createElement('input');
+        input.type = 'file';
+        input.accept = '.md,.txt,text/markdown,text/plain';
+        input.style.display = 'none';
+        document.body.appendChild(input);
+        input.onchange = async function() {
+            var file = input.files[0];
+            try { document.body.removeChild(input); } catch(e) {}
+            if (!file) return;
+            showToast('\ue033 正在导入长期记忆…');
+            try {
+                var text = await file.text();
+                if (!text.trim()) { showToast('\ue021 文件内容为空', true); return; }
+                var res = await fetch('/api/memory/long/import', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ content: text })
+                });
+                var r = await res.json();
+                if (r.status === 'success') { showToast('\ue013 长期记忆已导入'); loadLongMemory(); }
+                else showToast('\ue021 ' + (r.message || '导入失败'), true);
+            } catch (e) {
+                console.error(e);
+                showToast('\ue021 导入失败: ' + e.message, true);
+            }
+        };
+        input.click();
+    }
+    (function autoJumpTab(){
+        try {
+            var params = new URLSearchParams(window.location.search);
+            var target = params.get('tab');
+            if (target) {
+                var targetTab = document.querySelector('.sidebar-item[data-page="' + target + '"]');
+                if (targetTab) targetTab.click();
+            }
+        } catch(e) {}
+    })();
+</script>
+</body>
+</html>

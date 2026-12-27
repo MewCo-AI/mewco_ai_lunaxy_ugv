@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <link rel="icon" type="image/png" href="/api/icon/panorama.png"/>
+  <title>枫云全景声 - 弦月UGV</title>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;}
+    html,body{height:100%;}
+    body{background:linear-gradient(145deg,#080c14 0%,#0f172a 40%,#1a1f35 70%,#0f172a 100%);color:#eef2f5;overflow:hidden;}
+    .app{display:grid;grid-template-rows:50px 1fr;height:100vh;height:100dvh;overflow:hidden;}
+    .ambient-bg{position:fixed;inset:0;z-index:0;opacity:0;transition:opacity 1.5s ease;pointer-events:none;}
+    .ambient-bg.active{opacity:1;}
+    .ambient-bg::before,.ambient-bg::after{content:"";position:absolute;border-radius:50%;filter:blur(120px);}
+    .ambient-bg::before{width:60vw;height:60vw;top:-15%;left:-10%;background:var(--ambient-1,rgba(59,130,246,0.18));}
+    .ambient-bg::after{width:50vw;height:50vw;bottom:-20%;right:-10%;background:var(--ambient-2,rgba(59,130,246,0.14));}
+    .navbar{position:relative;z-index:10;background:rgba(10,14,23,0.7);padding:0 20px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,0.05);}
+    .logo-area{display:flex;align-items:center;gap:10px;}
+    .logo-area img{width:24px;height:24px;border-radius:6px;}
+    .logo-area h1{font-size:15px;font-weight:600;letter-spacing:0.5px;}
+    .logo-area h1 span{color:#64b5f6;font-weight:400;font-size:12px;margin-left:4px;}
+    .back-btn{background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);color:#b8d4e8;font-size:16px;cursor:pointer;padding:5px 14px;border-radius:30px;transition:all .2s;text-decoration:none;line-height:1;}
+    .back-btn:hover{background:rgba(255,255,255,0.12);color:#fff;}
+    .main-layout{position:relative;z-index:5;display:flex;overflow:hidden;min-height:0;}
+    .now-playing-panel{flex:1;min-width:0;overflow-y:auto;overflow-x:hidden;display:grid;padding:16px 24px;}
+    .now-playing-panel::-webkit-scrollbar{width:6px;}
+    .now-playing-panel::-webkit-scrollbar-track{background:transparent;}
+    .now-playing-panel::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.12);border-radius:3px;}
+    .now-playing-panel::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,0.25);}
+    .now-playing-inner{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;max-width:560px;margin:auto;min-height:min-content;}
+    .album-section{display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+    .album-wrap{position:relative;width:clamp(180px,30vmin,320px);height:clamp(180px,30vmin,320px);}
+    .album-art{width:100%;height:100%;border-radius:50%;overflow:hidden;background:linear-gradient(135deg,#1e293b,#334155);display:flex;align-items:center;justify-content:center;box-shadow:0 20px 60px rgba(0,0,0,0.55),0 0 0 1px rgba(255,255,255,0.06) inset;position:relative;transition:transform .4s cubic-bezier(.2,.8,.3,1),box-shadow .4s;}
+    .album-art.spinning{animation:albumSpin 18s linear infinite;}
+    @keyframes albumSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+    .album-art img{width:100%;height:100%;object-fit:cover;display:block;}
+    .album-art .album-placeholder{font-size:clamp(48px,8vh,90px);opacity:0.28;}
+    .album-glow{position:absolute;inset:-16px;border-radius:50%;background:conic-gradient(from 0deg,rgba(100,181,246,0.22),rgba(59,130,246,0.22),rgba(100,181,246,0.22));opacity:0;transition:opacity .6s;filter:blur(26px);z-index:-1;}
+    .album-art.playing + .album-glow{opacity:1;}
+    .song-info-section{text-align:center;width:100%;flex-shrink:0;}
+    .song-title-main{font-size:clamp(16px,2vh,20px);font-weight:700;letter-spacing:-0.3px;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    .song-artist-main{font-size:12.5px;color:#8aaec0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    .progress-section{width:100%;flex-shrink:0;}
+    .progress-track{width:100%;height:5px;border-radius:3px;background:rgba(255,255,255,0.1);cursor:pointer;position:relative;overflow:hidden;transition:height .15s;}
+    .progress-track:hover{height:7px;}
+    .progress-fill{height:100%;border-radius:3px;background:#3b82f6;width:0%;transition:width .1s linear;position:relative;}
+    .progress-fill::after{content:"";position:absolute;right:-5px;top:50%;transform:translateY(-50%) scale(0);width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(59,130,246,0.5);transition:transform .2s;}
+    .progress-track:hover .progress-fill::after{transform:translateY(-50%) scale(1);}
+    .progress-times{display:flex;justify-content:space-between;font-size:11px;color:#64748b;margin-top:3px;font-variant-numeric:tabular-nums;}
+    .controls-section{display:flex;align-items:center;justify-content:center;gap:12px;flex-shrink:0;padding-top:2px;}
+    .ctrl-btn{width:40px;height:40px;border-radius:50%;border:none;background:rgba(255,255,255,0.06);color:#cbd5e1;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;font-family:inherit;flex-shrink:0;}
+    .ctrl-btn:hover{background:rgba(255,255,255,0.14);transform:scale(1.06);color:#fff;}
+    .ctrl-btn:active{transform:scale(0.94);}
+    .ctrl-btn:disabled{opacity:0.3;cursor:not-allowed;transform:none !important;}
+    .ctrl-btn.play-main{width:54px;height:54px;background:linear-gradient(135deg,#3b82f6,#2563eb);color:#fff;font-size:22px;box-shadow:0 6px 22px rgba(59,130,246,0.4);}
+    .ctrl-btn.play-main:hover{box-shadow:0 10px 30px rgba(59,130,246,0.55);}
+    .ctrl-btn.play-main.playing{background:linear-gradient(135deg,#f59e0b,#d97706);box-shadow:0 6px 22px rgba(245,158,11,0.4);}
+    .ctrl-btn.mode-btn{font-size:14px;position:relative;}
+    .ctrl-btn.mode-btn::after{content:attr(data-mode);position:absolute;bottom:-14px;font-size:9px;color:#64748b;white-space:nowrap;font-weight:600;letter-spacing:0.3px;}
+    .bottom-bar{display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap;width:100%;flex-shrink:0;padding-top:2px;}
+    .field-select-wrap{display:flex;align-items:center;gap:5px;background:rgba(0,0,0,0.32);padding:4px 11px;border-radius:20px;border:1px solid rgba(255,255,255,0.06);}
+    .field-select-wrap label{font-size:12px;color:#8aaec0;}
+    .field-select-wrap select{background:transparent;color:#eef2f5;border:none;font-size:12px;outline:none;cursor:pointer;font-family:inherit;padding:2px 0;}
+    .field-select-wrap select option{background:#1e293b;color:#eef2f5;}
+    .volume-wrap{display:flex;align-items:center;gap:7px;background:rgba(0,0,0,0.32);padding:4px 11px;border-radius:20px;border:1px solid rgba(255,255,255,0.06);}
+    .volume-wrap span{font-size:12px;}
+    .volume-wrap input[type="range"]{width:64px;height:4px;-webkit-appearance:none;background:rgba(255,255,255,0.15);border-radius:2px;outline:none;}
+    .volume-wrap input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;border-radius:50%;background:#64b5f6;cursor:pointer;box-shadow:0 2px 6px rgba(100,181,246,0.4);}
+    .volume-wrap input[type="range"]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:#64b5f6;cursor:pointer;border:none;}
+    .vol-num{font-size:10.5px;color:#8aaec0;min-width:28px;text-align:center;font-variant-numeric:tabular-nums;}
+    .field-visual{display:flex;align-items:center;gap:6px;background:rgba(0,0,0,0.2);padding:3px 8px;border-radius:20px;border:1px solid rgba(255,255,255,0.05);}
+    .visual-circle{position:relative;width:46px;height:46px;border-radius:50%;background:rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.08);}
+    .visual-circle .person{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:14px;z-index:2;}
+    .visual-circle .spk{position:absolute;font-size:8px;opacity:0.3;transition:all .25s;transform:translate(-50%,-50%);}
+    .visual-circle .spk.on{opacity:1;color:#64b5f6;text-shadow:0 0 6px rgba(100,181,246,0.6);font-size:10px;}
+    .spk.f{top:0%;left:50%}.spk.fr{top:15%;left:85%}.spk.r{top:50%;left:100%}.spk.br{top:85%;left:85%}
+    .spk.b{top:100%;left:50%}.spk.bl{top:85%;left:15%}.spk.l{top:50%;left:0%}.spk.fl{top:15%;left:15%}
+    .spk.dyn{display:none;z-index:3;color:#64b5f6;opacity:1;font-size:11px;text-shadow:0 0 8px rgba(100,181,246,0.9);transition:left .05s linear,top .05s linear;}
+    .playlist-panel{width:340px;flex-shrink:0;display:flex;flex-direction:column;background:rgba(10,14,23,0.55);border-left:1px solid rgba(255,255,255,0.05);min-height:0;transition:width .3s cubic-bezier(.2,.8,.3,1),opacity .3s;}
+    .playlist-panel.collapsed{width:0;opacity:0;overflow:hidden;border-left:none;}
+    .playlist-header{padding:14px 18px 10px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+    .playlist-header .pl-title{font-size:14px;font-weight:600;color:#e2e8f0;}
+    .playlist-header .pl-count{font-size:11px;color:#64748b;background:rgba(255,255,255,0.06);padding:2px 10px;border-radius:12px;}
+    .playlist-scroll{flex:1;overflow-y:auto;overflow-x:hidden;padding:0 10px 14px;min-height:0;}
+    .playlist-scroll::-webkit-scrollbar{width:6px;}
+    .playlist-scroll::-webkit-scrollbar-track{background:transparent;}
+    .playlist-scroll::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.12);border-radius:3px;}
+    .playlist-scroll::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,0.25);}
+    .pl-item{display:flex;align-items:center;gap:11px;padding:9px 10px;border-radius:11px;cursor:pointer;transition:all .18s;position:relative;}
+    .pl-item:hover{background:rgba(255,255,255,0.06);}
+    .pl-item.active{background:rgba(59,130,246,0.12);}
+    .pl-item.active .pl-title-text{color:#60a5fa;}
+    .pl-item.active::before{content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);width:3px;height:60%;border-radius:2px;background:#3b82f6;}
+    .pl-cover{width:42px;height:42px;border-radius:9px;overflow:hidden;flex-shrink:0;background:linear-gradient(135deg,#334155,#475569);display:flex;align-items:center;justify-content:center;font-size:17px;}
+    .pl-cover img{width:100%;height:100%;object-fit:cover;}
+    .pl-info{flex:1;min-width:0;}
+    .pl-title-text{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#e2e8f0;transition:color .2s;}
+    .pl-artist-text{font-size:11px;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px;}
+    .pl-duration{font-size:11px;color:#64748b;flex-shrink:0;font-variant-numeric:tabular-nums;}
+    .pl-playing-indicator{font-size:10px;color:#60a5fa;flex-shrink:0;animation:pulse-op 1.2s ease-in-out infinite;}
+    @keyframes pulse-op{0%,100%{opacity:1}50%{opacity:0.4}}
+    .playlist-toggle{position:fixed;bottom:16px;right:16px;z-index:100;width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#3b82f6,#2563eb);color:#fff;border:none;font-size:18px;cursor:pointer;box-shadow:0 6px 22px rgba(59,130,246,0.45);transition:all .2s;display:none;align-items:center;justify-content:center;}
+    .playlist-toggle:hover{transform:scale(1.08);}
+    .playlist-toggle.show{display:flex;}
+    .notification{position:fixed;top:18px;left:50%;transform:translateX(-50%);background:rgba(15,23,42,0.94);padding:10px 24px;border-radius:40px;border:1px solid rgba(255,255,255,0.08);box-shadow:0 12px 40px rgba(0,0,0,0.5);color:#eef2f5;font-size:13px;font-weight:500;display:none;z-index:1000;max-width:90%;text-align:center;animation:slideDown .35s ease;}
+    .notification.show{display:block;}
+    @keyframes slideDown{from{opacity:0;transform:translateX(-50%) translateY(-16px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+    .loading-state{display:flex;flex-direction:column;align-items:center;gap:12px;color:#64748b;font-size:13px;}
+    .spinner{width:26px;height:26px;border:3px solid rgba(255,255,255,0.1);border-top-color:#60a5fa;border-radius:50%;animation:spin .8s linear infinite;}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    @media (max-width:900px){
+      .app{grid-template-rows:48px 1fr;}
+      .main-layout{flex-direction:column;}
+      .now-playing-panel{padding:14px 16px;}
+      .playlist-panel{width:100%;max-height:240px;border-left:none;border-top:1px solid rgba(255,255,255,0.05);}
+      .playlist-panel.collapsed{max-height:0;border-top:none;}
+      .playlist-toggle{display:flex;}
+      .controls-section{gap:10px;}
+      .ctrl-btn{width:38px;height:38px;font-size:15px;}
+      .ctrl-btn.play-main{width:50px;height:50px;font-size:20px;}
+      .album-wrap{width:clamp(160px,36vmin,240px);height:clamp(160px,36vmin,240px);}
+    }
+    @media (max-width:480px){
+      .navbar{padding:0 12px;}
+      .logo-area h1{font-size:13px;}
+      .bottom-bar{gap:6px;}
+      .volume-wrap input[type="range"]{width:50px;}
+      .field-select-wrap{padding:3px 8px;}
+      .field-select-wrap select{font-size:11px;}
+      .visual-circle{width:42px;height:42px;}
+    }
+  </style>
+    <link rel="stylesheet" href="/dist/css/icons.css">
+    <script src="/dist/js/icons.js"></script>
+</head>
+<body>
+  <div class="ambient-bg" id="ambientBg"></div>
+  <div class="notification" id="notification"></div>
+  <div class="app">
+    <nav class="navbar">
+      <div class="logo-area">
+        <img src="/api/icon/panorama.png" alt="Logo" onerror="this.style.display='none'">
+        <h1>枫云全景声</h1>
+      </div>
+      <button class="back-btn" onclick="window.close()" title="返回"><svg class="icon"><use href="/dist/assets/icons.svg#back"></use></svg></button>
+    </nav>
+    <div class="main-layout">
+      <div class="now-playing-panel" id="nowPlayingPanel">
+        <div class="now-playing-inner">
+          <div class="loading-state" id="loadingState">
+            <div class="spinner"></div>
+            <span>正在加载音乐库…</span>
+          </div>
+          <div id="playerContent" style="display:none;flex-direction:column;align-items:center;width:100%;gap:12px;">
+            <div class="album-section">
+              <div class="album-wrap">
+                <div class="album-art" id="albumArt">
+                  <div class="album-placeholder"><svg class="icon"><use href="/dist/assets/icons.svg#music"></use></svg></div>
+                </div>
+                <div class="album-glow"></div>
+              </div>
+            </div>
+            <div class="song-info-section">
+              <div class="song-title-main" id="songTitle">未知歌曲</div>
+              <div class="song-artist-main" id="songArtist">未知歌手</div>
+            </div>
+            <div class="progress-section">
+              <div class="progress-track" id="progressTrack">
+                <div class="progress-fill" id="progressFill"></div>
+              </div>
+              <div class="progress-times">
+                <span id="currentTimeText">0:00</span>
+                <span id="totalTimeText">0:00</span>
+              </div>
+            </div>
+            <div class="controls-section">
+              <button class="ctrl-btn mode-btn" id="modeBtn" data-mode="顺序" title="播放模式"><svg class="icon"><use href="/dist/assets/icons.svg#repeat"></use></svg></button>
+              <button class="ctrl-btn" id="prevBtn" title="上一曲"><svg class="icon ico-fill"><use href="/dist/assets/icons.svg#skip-back"></use></svg></button>
+              <button class="ctrl-btn play-main" id="playBtn" title="播放/暂停"><svg class="icon ico-fill"><use href="/dist/assets/icons.svg#play"></use></svg></button>
+              <button class="ctrl-btn" id="nextBtn" title="下一曲"><svg class="icon ico-fill"><use href="/dist/assets/icons.svg#skip-forward"></use></svg></button>
+              <button class="ctrl-btn" id="playlistToggleBtn" title="播放列表"><svg class="icon"><use href="/dist/assets/icons.svg#clipboard"></use></svg></button>
+            </div>
+            <div class="bottom-bar">
+              <div class="field-select-wrap">
+                <label><svg class="icon"><use href="/dist/assets/icons.svg#headphones"></use></svg></label>
+                <select id="soundFieldMode">
+                  <option value="panorama" selected>全景声</option>
+                  <option value="surround">环绕声</option>
+                  <option value="front-left">左前</option>
+                  <option value="front-right">右前</option>
+                  <option value="right">右方</option>
+                  <option value="back-right">右后</option>
+                  <option value="back">后方</option>
+                  <option value="back-left">左后</option>
+                  <option value="left">左方</option>
+                </select>
+              </div>
+              <div class="field-select-wrap" id="rotationSpeedWrap" style="display:none;">
+                <label><svg class="icon"><use href="/dist/assets/icons.svg#refresh"></use></svg></label>
+                <input type="range" id="rotationSpeed" min="0.5" max="20" step="0.5" value="5" style="width:52px;height:3px;-webkit-appearance:none;background:rgba(255,255,255,0.15);border-radius:2px;outline:none;">
+                <span id="rotationSpeedValue" style="font-size:10.5px;color:#8aaec0;min-width:34px;text-align:center;">5°/s</span>
+              </div>
+              <div class="field-visual">
+                <div class="visual-circle" id="visualCircle">
+                  <span class="person"><svg class="icon"><use href="/dist/assets/icons.svg#user-round"></use></svg></span>
+                  <span class="spk f"><svg class="icon"><use href="/dist/assets/icons.svg#volume"></use></svg></span>
+                  <span class="spk fr"><svg class="icon"><use href="/dist/assets/icons.svg#volume"></use></svg></span>
+                  <span class="spk r"><svg class="icon"><use href="/dist/assets/icons.svg#volume"></use></svg></span>
+                  <span class="spk br"><svg class="icon"><use href="/dist/assets/icons.svg#volume"></use></svg></span>
+                  <span class="spk b"><svg class="icon"><use href="/dist/assets/icons.svg#volume"></use></svg></span>
+                  <span class="spk bl"><svg class="icon"><use href="/dist/assets/icons.svg#volume"></use></svg></span>
+                  <span class="spk l"><svg class="icon"><use href="/dist/assets/icons.svg#volume"></use></svg></span>
+                  <span class="spk fl"><svg class="icon"><use href="/dist/assets/icons.svg#volume"></use></svg></span>
+                  <span class="spk dyn" id="dynamicSpeaker"><svg class="icon"><use href="/dist/assets/icons.svg#volume"></use></svg></span>
+                </div>
+              </div>
+              <div class="volume-wrap">
+                <span><svg class="icon"><use href="/dist/assets/icons.svg#volume"></use></svg></span>
+                <input type="range" id="volumeSlider" min="0" max="100" value="100">
+                <span class="vol-num" id="volumeValue">100%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="playlist-panel" id="playlistPanel">
+        <div class="playlist-header">
+          <span class="pl-title"><svg class="icon"><use href="/dist/assets/icons.svg#clipboard"></use></svg> 播放列表</span>
+          <span class="pl-count" id="playlistCount">0 首</span>
+        </div>
+        <div class="playlist-scroll" id="playlistScroll">
+          <div class="loading-state" style="padding:40px 0;">
+            <div class="spinner"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <button class="playlist-toggle" id="playlistToggleFloat" title="显示/隐藏播放列表"><svg class="icon"><use href="/dist/assets/icons.svg#clipboard"></use></svg></button>
+  <script>
+    const state = {
+      playlist: [],
+      currentIndex: -1,
+      audioElement: null,
+      source: null,
+      panner: null,
+      isPlaying: false,
+      loopMode: 0,
+      masterVolume: 1.0,
+      soundFieldMode: 'panorama',
+      surroundAngle: 0,
+      surroundSpeed: 5,
+      surroundAnimationId: null,
+      audioContext: null,
+      isSeeking: false
+    };
+    const $ = id => document.getElementById(id);
+    const ambientBg = $('ambientBg');
+    const notification = $('notification');
+    const loadingState = $('loadingState');
+    const playerContent = $('playerContent');
+    const albumArt = $('albumArt');
+    const songTitle = $('songTitle');
+    const songArtist = $('songArtist');
+    const progressTrack = $('progressTrack');
+    const progressFill = $('progressFill');
+    const currentTimeText = $('currentTimeText');
+    const totalTimeText = $('totalTimeText');
+    const modeBtn = $('modeBtn');
+    const prevBtn = $('prevBtn');
+    const playBtn = $('playBtn');
+    const nextBtn = $('nextBtn');
+    const playlistToggleBtn = $('playlistToggleBtn');
+    const playlistToggleFloat = $('playlistToggleFloat');
+    const playlistPanel = $('playlistPanel');
+    const playlistScroll = $('playlistScroll');
+    const playlistCount = $('playlistCount');
+    const soundFieldMode = $('soundFieldMode');
+    const rotationSpeedWrap = $('rotationSpeedWrap');
+    const rotationSpeed = $('rotationSpeed');
+    const rotationSpeedValue = $('rotationSpeedValue');
+    const volumeSlider = $('volumeSlider');
+    const volumeValue = $('volumeValue');
+    const visualCircle = $('visualCircle');
+    const speakerEls = document.querySelectorAll('.spk:not(.dyn)');
+    const dynamicSpeaker = $('dynamicSpeaker');
+    let notifTimeout = null;
+    const FIELD_CLASS_MAP = {
+      'front-left': 'fl',
+      'front-right': 'fr',
+      'right': 'r',
+      'back-right': 'br',
+      'back': 'b',
+      'back-left': 'bl',
+      'left': 'l'
+    };
+    function showNotification(text, duration = 2200) {
+      notification.textContent = text;
+      notification.classList.add('show');
+      clearTimeout(notifTimeout);
+      notifTimeout = setTimeout(() => notification.classList.remove('show'), duration);
+    }
+    function formatTime(seconds) {
+      if (!isFinite(seconds) || seconds < 0) seconds = 0;
+      const m = Math.floor(seconds / 60);
+      const s = Math.floor(seconds % 60);
+      return m + ':' + String(s).padStart(2, '0');
+    }
+    function escapeHtml(s) {
+      if (!s) return '';
+      return String(s).replace(/[&<>"]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+    }
+    const MODE_ICONS = ['\ue056', '\ue057', '\ue060'];
+    const MODE_LABELS = ['顺序', '单曲', '随机'];
+    function updateModeButton() {
+      modeBtn.textContent = MODE_ICONS[state.loopMode];
+      modeBtn.dataset.mode = MODE_LABELS[state.loopMode];
+      modeBtn.title = '播放模式：' + MODE_LABELS[state.loopMode];
+    }
+    function ensureAudioContext() {
+      if (!state.audioContext) {
+        state.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (state.audioContext.state === 'suspended') {
+        state.audioContext.resume();
+      }
+      return state.audioContext;
+    }
+    function getAngleFromMode(mode) {
+      const angles = {
+        'front-right': 45, 'right': 90, 'back-right': 135,
+        'back': 180, 'back-left': 225, 'left': 270, 'front-left': 315
+      };
+      return angles[mode] !== undefined ? angles[mode] : null;
+    }
+    function applyPannerPosition(panner, angleDeg) {
+      if (!panner) return;
+      const rad = angleDeg * Math.PI / 180;
+      const x = Math.sin(rad);
+      const z = -Math.cos(rad);
+      if (panner.positionX) {
+        panner.positionX.value = x;
+        panner.positionY.value = 0;
+        panner.positionZ.value = z;
+      } else {
+        panner.setPosition(x, 0, z);
+      }
+    }
+    function reconnectAudioGraph() {
+      if (!state.source) return;
+      const ctx = ensureAudioContext();
+      try { state.source.disconnect(); } catch(e){}
+      if (state.panner) { try { state.panner.disconnect(); } catch(e){} }
+      if (state.soundFieldMode === 'panorama') {
+        state.source.connect(ctx.destination);
+      } else {
+        if (!state.panner) {
+          state.panner = ctx.createPanner();
+          state.panner.panningModel = 'HRTF';
+          state.panner.distanceModel = 'linear';
+          state.panner.refDistance = 1;
+          state.panner.rolloffFactor = 1;
+        }
+        state.source.connect(state.panner);
+        state.panner.connect(ctx.destination);
+        const angle = state.soundFieldMode === 'surround'
+          ? state.surroundAngle
+          : getAngleFromMode(state.soundFieldMode);
+        if (angle !== null) applyPannerPosition(state.panner, angle);
+      }
+    }
+    function updateDynamicSpeakerPosition(angle) {
+      if (!dynamicSpeaker) return;
+      const rad = angle * Math.PI / 180;
+      const r = 42;
+      dynamicSpeaker.style.left = (50 + r * Math.sin(rad)) + '%';
+      dynamicSpeaker.style.top = (50 - r * Math.cos(rad)) + '%';
+    }
+    function updateSoundFieldVisual() {
+      const mode = state.soundFieldMode;
+      speakerEls.forEach(el => el.classList.remove('on'));
+      dynamicSpeaker.style.display = 'none';
+      if (mode === 'panorama') {
+        speakerEls.forEach(el => el.classList.add('on'));
+      } else if (mode === 'surround') {
+        dynamicSpeaker.style.display = 'block';
+        updateDynamicSpeakerPosition(state.surroundAngle);
+      } else {
+        const cls = FIELD_CLASS_MAP[mode];
+        if (cls) {
+          const target = visualCircle.querySelector('.spk.' + cls);
+          if (target) target.classList.add('on');
+        }
+      }
+    }
+    function startSurroundAnimation() {
+      stopSurroundAnimation();
+      let lastTime = performance.now();
+      function animate(now) {
+        const delta = (now - lastTime) / 1000;
+        lastTime = now;
+        state.surroundAngle = (state.surroundAngle + state.surroundSpeed * delta) % 360;
+        if (state.panner) applyPannerPosition(state.panner, state.surroundAngle);
+        updateDynamicSpeakerPosition(state.surroundAngle);
+        state.surroundAnimationId = requestAnimationFrame(animate);
+      }
+      state.surroundAnimationId = requestAnimationFrame(animate);
+    }
+    function stopSurroundAnimation() {
+      if (state.surroundAnimationId) {
+        cancelAnimationFrame(state.surroundAnimationId);
+        state.surroundAnimationId = null;
+      }
+    }
+    async function loadPlaylist() {
+      try {
+        const resp = await fetch('/api/playlist');
+        const list = await resp.json();
+        state.playlist = list || [];
+        if (!state.playlist.length) {
+          loadingState.innerHTML = '<span style="font-size:32px;opacity:0.3;">\ue042</span><span style="color:#64748b;">音乐库为空</span><span style="font-size:11px;color:#475569;">请前往「资源管理」上传音乐</span>';
+          playlistScroll.innerHTML = '<div style="text-align:center;padding:40px 16px;color:#475569;font-size:13px;">暂无歌曲</div>';
+          playlistCount.textContent = '0 首';
+          return;
+        }
+        loadingState.style.display = 'none';
+        playerContent.style.display = 'flex';
+        renderPlaylist();
+        playlistCount.textContent = state.playlist.length + ' 首';
+        if (state.currentIndex < 0) {
+          state.currentIndex = 0;
+          updateNowPlayingUI();
+          loadSongIntoPlayer(0, false);
+        }
+      } catch (e) {
+        console.error(e);
+        loadingState.innerHTML = '<span style="color:#ef4444;">加载失败，请刷新重试</span>';
+      }
+    }
+    function renderPlaylist() {
+      if (!state.playlist.length) return;
+      let html = '';
+      state.playlist.forEach((song, idx) => {
+        const isActive = idx === state.currentIndex;
+        const coverContent = song.album_art
+          ? `<img src="${song.album_art}" onerror="this.parentElement.innerHTML='\ue042'">`
+          : '\ue042';
+        html += `
+          <div class="pl-item${isActive ? ' active' : ''}" data-index="${idx}">
+            <div class="pl-cover">${coverContent}</div>
+            <div class="pl-info">
+              <div class="pl-title-text">${escapeHtml(song.song)}</div>
+              <div class="pl-artist-text">${escapeHtml(song.artist)}</div>
+            </div>
+            ${isActive && state.isPlaying
+              ? '<span class="pl-playing-indicator">\ue04e</span>'
+              : `<span class="pl-duration">${song.duration ? formatTime(song.duration) : ''}</span>`}
+          </div>`;
+      });
+      playlistScroll.innerHTML = html;
+      playlistScroll.querySelectorAll('.pl-item').forEach(el => {
+        el.addEventListener('click', () => {
+          const idx = parseInt(el.dataset.index);
+          playByIndex(idx);
+        });
+      });
+    }
+    function updateNowPlayingUI() {
+      const song = state.playlist[state.currentIndex];
+      if (!song) return;
+      songTitle.textContent = song.song;
+      songArtist.textContent = song.artist;
+      if (song.album_art) {
+        albumArt.innerHTML = `<img src="${song.album_art}" alt="${escapeHtml(song.song)}" onerror="this.parentElement.innerHTML='<div class=\\'album-placeholder\\'>\ue042</div>'">`;
+        updateAmbientColor(song.album_art);
+      } else {
+        albumArt.innerHTML = '<div class="album-placeholder">\ue042</div>';
+        resetAmbientColor();
+      }
+      updateAlbumSpin();
+    }
+    function updateAmbientColor(imgSrc) {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        try {
+          const canvas = document.createElement('canvas');
+          const size = 32;
+          canvas.width = size; canvas.height = size;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, size, size);
+          const data = ctx.getImageData(0, 0, size, size).data;
+          let r = 0, g = 0, b = 0, count = 0;
+          for (let i = 0; i < data.length; i += 16) {
+            r += data[i]; g += data[i+1]; b += data[i+2]; count++;
+          }
+          r = Math.round(r / count); g = Math.round(g / count); b = Math.round(b / count);
+          const max = Math.max(r, g, b) || 1;
+          r = Math.round(r / max * 255); g = Math.round(g / max * 255); b = Math.round(b / max * 255);
+          ambientBg.style.setProperty('--ambient-1', `rgba(${r},${g},${b},0.18)`);
+          const r2 = 255 - r, g2 = 255 - g, b2 = 255 - b;
+          ambientBg.style.setProperty('--ambient-2', `rgba(${r2},${g2},${b2},0.12)`);
+          ambientBg.classList.add('active');
+        } catch (e) {
+          resetAmbientColor();
+        }
+      };
+      img.onerror = resetAmbientColor;
+      img.src = imgSrc;
+    }
+    function resetAmbientColor() {
+      ambientBg.style.setProperty('--ambient-1', 'rgba(59,130,246,0.18)');
+      ambientBg.style.setProperty('--ambient-2', 'rgba(59,130,246,0.14)');
+      ambientBg.classList.add('active');
+    }
+    function updateAlbumSpin() {
+      if (state.isPlaying) {
+        albumArt.classList.add('spinning');
+        albumArt.classList.add('playing');
+      } else {
+        albumArt.classList.remove('spinning');
+        albumArt.classList.remove('playing');
+      }
+    }
+    function loadSongIntoPlayer(index, autoPlay = true) {
+      const song = state.playlist[index];
+      if (!song) return;
+      if (state.audioElement) {
+        try { state.audioElement.pause(); } catch(e){}
+        try { state.audioElement.src = ''; } catch(e){}
+      }
+      if (state.source) { try { state.source.disconnect(); } catch(e){} state.source = null; }
+      if (state.panner) { try { state.panner.disconnect(); } catch(e){} state.panner = null; }
+      const audio = new Audio();
+      audio.src = '/api/music/' + encodeURIComponent(song.filename);
+      audio.loop = false;
+      audio.volume = state.masterVolume;
+      audio.preload = 'auto';
+      state.audioElement = audio;
+      const ctx = ensureAudioContext();
+      try {
+        state.source = ctx.createMediaElementSource(audio);
+      } catch (e) {
+        console.error('创建 MediaElementSource 失败:', e);
+      }
+      reconnectAudioGraph();
+      audio.addEventListener('loadedmetadata', () => {
+        totalTimeText.textContent = formatTime(audio.duration);
+        progressFill.style.width = '0%';
+      });
+      audio.addEventListener('timeupdate', () => {
+        if (!state.isSeeking && audio.duration && isFinite(audio.duration)) {
+          const pct = (audio.currentTime / audio.duration) * 100;
+          progressFill.style.width = pct + '%';
+          currentTimeText.textContent = formatTime(audio.currentTime);
+        }
+      });
+      audio.addEventListener('ended', onSongEnded);
+      audio.addEventListener('error', () => {
+        showNotification('\ue07d 歌曲加载失败', 2000);
+      });
+      if (autoPlay) {
+        playCurrent();
+      } else {
+        updateNowPlayingUI();
+        updatePlayButton();
+      }
+    }
+    async function playCurrent() {
+      if (!state.audioElement) return;
+      try {
+        ensureAudioContext();
+        await state.audioElement.play();
+        state.isPlaying = true;
+        updatePlayButton();
+        updateAlbumSpin();
+        updatePlaylistPlayingIndicator();
+        if (state.soundFieldMode === 'surround') startSurroundAnimation();
+        showNotification('\ue04e ' + (state.playlist[state.currentIndex]?.song || ''), 1200);
+      } catch (e) {
+        console.error('播放失败:', e);
+        showNotification('\ue07d 播放失败：' + (e.message || '未知错误'), 2500);
+      }
+    }
+    function pauseCurrent() {
+      if (!state.audioElement) return;
+      state.audioElement.pause();
+      state.isPlaying = false;
+      updatePlayButton();
+      updateAlbumSpin();
+      updatePlaylistPlayingIndicator();
+      stopSurroundAnimation();
+    }
+    function togglePlayPause() {
+      if (state.isPlaying) pauseCurrent();
+      else playCurrent();
+    }
+    function updatePlayButton() {
+      if (state.isPlaying) {
+        playBtn.textContent = '\ue049';
+        playBtn.classList.add('playing');
+      } else {
+        playBtn.textContent = '\ue04e';
+        playBtn.classList.remove('playing');
+      }
+    }
+    function playByIndex(index) {
+      if (index < 0 || index >= state.playlist.length) return;
+      state.currentIndex = index;
+      updateNowPlayingUI();
+      loadSongIntoPlayer(index, true);
+      renderPlaylist();
+    }
+    function nextSong() {
+      if (!state.playlist.length) return;
+      let nextIndex;
+      switch (state.loopMode) {
+        case 1:
+          nextIndex = state.currentIndex;
+          break;
+        case 2:
+          if (state.playlist.length === 1) {
+            nextIndex = 0;
+          } else {
+            do { nextIndex = Math.floor(Math.random() * state.playlist.length); }
+            while (nextIndex === state.currentIndex);
+          }
+          break;
+        default:
+          nextIndex = (state.currentIndex + 1) % state.playlist.length;
+      }
+      playByIndex(nextIndex);
+    }
+    function prevSong() {
+      if (!state.playlist.length) return;
+      if (state.audioElement && state.audioElement.currentTime > 3) {
+        state.audioElement.currentTime = 0;
+        return;
+      }
+      let prevIndex;
+      switch (state.loopMode) {
+        case 1:
+          prevIndex = state.currentIndex;
+          break;
+        case 2:
+          if (state.playlist.length === 1) {
+            prevIndex = 0;
+          } else {
+            do { prevIndex = Math.floor(Math.random() * state.playlist.length); }
+            while (prevIndex === state.currentIndex);
+          }
+          break;
+        default:
+          prevIndex = (state.currentIndex - 1 + state.playlist.length) % state.playlist.length;
+      }
+      playByIndex(prevIndex);
+    }
+    function onSongEnded() {
+      if (state.loopMode === 1) {
+        state.audioElement.currentTime = 0;
+        state.audioElement.play().catch(e => console.error(e));
+      } else {
+        nextSong();
+      }
+    }
+    function updatePlaylistPlayingIndicator() {
+      const items = playlistScroll.querySelectorAll('.pl-item');
+      items.forEach((el, idx) => {
+        const indicator = el.querySelector('.pl-playing-indicator');
+        const duration = el.querySelector('.pl-duration');
+        if (idx === state.currentIndex && state.isPlaying) {
+          if (duration) duration.style.display = 'none';
+          if (!indicator) {
+            const span = document.createElement('span');
+            span.className = 'pl-playing-indicator';
+            span.textContent = '\ue04e';
+            el.appendChild(span);
+          }
+        } else {
+          if (indicator) indicator.remove();
+          if (duration) duration.style.display = '';
+        }
+      });
+    }
+    function handleSeek(e) {
+      if (!state.audioElement || !state.audioElement.duration) return;
+      const rect = progressTrack.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      let pct = (clientX - rect.left) / rect.width;
+      pct = Math.max(0, Math.min(1, pct));
+      progressFill.style.width = (pct * 100) + '%';
+      currentTimeText.textContent = formatTime(pct * state.audioElement.duration);
+      return pct;
+    }
+    progressTrack.addEventListener('mousedown', (e) => {
+      state.isSeeking = true;
+      const pct = handleSeek(e);
+      const onMove = (ev) => handleSeek(ev);
+      const onUp = () => {
+        if (pct !== undefined) {
+          state.audioElement.currentTime = pct * state.audioElement.duration;
+        }
+        state.isSeeking = false;
+        document.removeEventListener('mousemove', onMove);
+        document.removeEventListener('mouseup', onUp);
+      };
+      document.addEventListener('mousemove', onMove);
+      document.addEventListener('mouseup', onUp);
+    });
+    progressTrack.addEventListener('touchstart', (e) => {
+      state.isSeeking = true;
+      const pct = handleSeek(e);
+      const onMove = (ev) => handleSeek(ev);
+      const onUp = () => {
+        if (pct !== undefined) {
+          state.audioElement.currentTime = pct * state.audioElement.duration;
+        }
+        state.isSeeking = false;
+        document.removeEventListener('touchmove', onMove);
+        document.removeEventListener('touchend', onUp);
+      };
+      document.addEventListener('touchmove', onMove);
+      document.addEventListener('touchend', onUp);
+    }, { passive: true });
+    playBtn.addEventListener('click', togglePlayPause);
+    nextBtn.addEventListener('click', nextSong);
+    prevBtn.addEventListener('click', prevSong);
+    modeBtn.addEventListener('click', () => {
+      state.loopMode = (state.loopMode + 1) % 3;
+      updateModeButton();
+      showNotification('播放模式：' + MODE_LABELS[state.loopMode], 1200);
+    });
+    function togglePlaylist() {
+      playlistPanel.classList.toggle('collapsed');
+      playlistToggleFloat.textContent = playlistPanel.classList.contains('collapsed') ? '\ue017' : '\ue019';
+    }
+    playlistToggleBtn.addEventListener('click', togglePlaylist);
+    playlistToggleFloat.addEventListener('click', () => {
+      playlistPanel.classList.toggle('collapsed');
+      playlistToggleFloat.textContent = playlistPanel.classList.contains('collapsed') ? '\ue017' : '\ue019';
+    });
+    soundFieldMode.addEventListener('change', function() {
+      state.soundFieldMode = this.value;
+      if (this.value === 'surround') {
+        rotationSpeedWrap.style.display = 'flex';
+        if (state.isPlaying) startSurroundAnimation();
+      } else {
+        rotationSpeedWrap.style.display = 'none';
+        stopSurroundAnimation();
+      }
+      reconnectAudioGraph();
+      updateSoundFieldVisual();
+      showNotification('\ue030 空间音效：' + this.options[this.selectedIndex].text, 1200);
+    });
+    rotationSpeed.addEventListener('input', function() {
+      state.surroundSpeed = parseFloat(this.value);
+      rotationSpeedValue.textContent = state.surroundSpeed + '°/s';
+    });
+    volumeSlider.addEventListener('input', function() {
+      const val = parseInt(this.value);
+      volumeValue.textContent = val + '%';
+      state.masterVolume = val / 100;
+      if (state.audioElement) {
+        try { state.audioElement.volume = state.masterVolume; } catch(e){}
+      }
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+      if (e.key === ' ' || e.code === 'Space') {
+        e.preventDefault();
+        togglePlayPause();
+      }
+    });
+    window.addEventListener('resize', () => {
+      const isNarrow = window.innerWidth <= 900;
+      if (isNarrow) {
+        playlistToggleFloat.style.display = 'flex';
+      } else {
+        playlistToggleFloat.style.display = 'none';
+        playlistPanel.classList.remove('collapsed');
+      }
+    });
+    window.addEventListener('beforeunload', () => {
+      if (state.audioElement) { try { state.audioElement.pause(); } catch(e){} }
+      stopSurroundAnimation();
+      if (state.audioContext) { try { state.audioContext.close(); } catch(e){} }
+    });
+    updateModeButton();
+    updateSoundFieldVisual();
+    resetAmbientColor();
+    if (window.innerWidth <= 900) {
+      playlistToggleFloat.style.display = 'flex';
+    }
+    loadPlaylist();
+  </script>
+</body>
+</html>

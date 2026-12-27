@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <link rel="icon" type="image/png" href="/api/icon/shortcut.png"/>
+    <title>快捷指令 - 弦月UGV</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;}
+        body{background:radial-gradient(circle at 15% 0%,#1b2b46 0%,#0f172a 45%,#0b1220 100%);color:#ffffff;min-height:100vh;padding:18px 20px 20px;overflow-x:hidden;}
+        .page{max-width:1400px;margin:0 auto;display:flex;flex-direction:column;gap:14px;min-height:calc(100vh - 38px);}
+        .topbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;min-width:0;padding-right:56px;}
+        .brand{display:flex;align-items:center;gap:10px;font-size:21px;font-weight:600;letter-spacing:0.5px;}
+        .brand-logo{width:36px;height:36px;border-radius:12px;background:#2563eb;display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:0 6px 18px rgba(37,99,235,0.35);overflow:hidden;flex-shrink:0;}
+        .brand-logo img{width:100%;height:100%;object-fit:cover;display:block;}
+        .brand small{display:block;font-size:11px;font-weight:400;color:#94a3b8;letter-spacing:1px;margin-top:2px;}
+        .topbar-spacer{flex:1;}
+        .status-chip{display:flex;align-items:center;gap:8px;background:rgba(148,163,184,0.12);border:1px solid rgba(148,163,184,0.25);border-radius:999px;padding:7px 14px;font-size:12.5px;color:#cbd5e1;transition:all 0.25s ease;}
+        .status-chip .dot{width:7px;height:7px;border-radius:50%;background:#64748b;transition:background 0.25s ease,box-shadow 0.25s ease;}
+        .status-chip.running{background:rgba(34,197,94,0.14);border-color:rgba(34,197,94,0.45);color:#bbf7d0;}
+        .status-chip.running .dot{background:#22c55e;box-shadow:0 0 10px #22c55e;animation:dotPulse 1.2s ease-in-out infinite;}
+        .status-chip.error{background:rgba(239,68,68,0.15);border-color:rgba(239,68,68,0.45);color:#fecaca;}
+        .status-chip.error .dot{background:#ef4444;box-shadow:0 0 10px #ef4444;}
+        @keyframes dotPulse{0%,100%{opacity:1;}50%{opacity:0.35;}}
+        .layout{flex:1;display:grid;grid-template-columns:264px minmax(0,1fr);gap:14px;min-height:0;min-width:0;}
+        .panel{background:rgba(30,41,59,0.62);border:1px solid rgba(255,255,255,0.1);border-radius:20px;box-shadow:0 10px 32px rgba(0,0,0,0.28);}
+        .side{display:flex;flex-direction:column;padding:14px 12px;min-height:0;min-width:0;}
+        .side-head{display:flex;align-items:center;justify-content:space-between;padding:0 4px 10px;font-size:13px;color:#94a3b8;letter-spacing:0.5px;}
+        .btn-new{border:none;border-radius:10px;padding:6px 10px;font-size:12px;font-weight:600;color:#fff;background:#2563eb;cursor:pointer;transition:transform 0.16s ease,box-shadow 0.22s ease;font-family:inherit;}
+        .btn-new:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(37,99,235,0.4);}
+        .btn-new:active{transform:scale(0.96);}
+        .lib{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-right:2px;}
+        .lib::-webkit-scrollbar{width:4px;}
+        .lib::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.18);border-radius:3px;}
+        .lib-item{position:relative;display:flex;align-items:center;gap:10px;padding:10px 11px;border-radius:14px;background:rgba(255,255,255,0.04);border:1px solid transparent;cursor:pointer;transition:background 0.2s ease,border-color 0.2s ease,transform 0.18s ease;}
+        .lib-item:hover{background:rgba(255,255,255,0.08);transform:translateX(2px);}
+        .lib-item.active{background:rgba(37,99,235,0.16);border-color:rgba(59,130,246,0.55);box-shadow:inset 0 0 0 1px rgba(59,130,246,0.15);}
+        .lib-icon{width:32px;height:32px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;background:rgba(37,99,235,0.38);flex-shrink:0;}
+        .lib-meta{flex:1;min-width:0;}
+        .lib-name{font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+        .lib-sub{font-size:11px;color:#94a3b8;margin-top:2px;}
+        .lib-del{border:none;background:transparent;color:rgba(148,163,184,0.55);font-size:13px;cursor:pointer;padding:2px 4px;border-radius:6px;opacity:0.55;transition:all 0.18s ease;}
+        .lib-item:hover .lib-del{opacity:1;}
+        .lib-del:hover{background:rgba(239,68,68,0.2);color:#fca5a5;}
+        .workspace{display:flex;flex-direction:column;padding:16px;gap:12px;min-height:0;min-width:0;overflow:hidden;}
+        .ws-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0;}
+        .name-input{flex:1 1 160px;min-width:0;background:rgba(15,23,42,0.7);border:1px solid rgba(255,255,255,0.12);border-radius:12px;padding:10px 14px;color:#f8fafc;font-size:15px;font-weight:600;font-family:inherit;outline:none;transition:border-color 0.2s ease,box-shadow 0.2s ease;}
+        .name-input:focus{border-color:rgba(59,130,246,0.8);box-shadow:0 0 0 3px rgba(37,99,235,0.18);}
+        .ws-actions{display:flex;gap:8px;flex-wrap:wrap;flex-shrink:0;}
+        .btn{border:none;border-radius:12px;padding:9px 16px;font-size:13.5px;font-weight:600;cursor:pointer;color:#fff;font-family:inherit;transition:transform 0.16s ease,box-shadow 0.22s ease,opacity 0.2s ease;display:inline-flex;align-items:center;gap:6px;}
+        .btn:active{transform:scale(0.96);}
+        .btn:disabled{opacity:0.45;cursor:not-allowed;transform:none;}
+        .btn-run{background:linear-gradient(135deg,#22c55e,#15803d);box-shadow:0 6px 18px rgba(34,197,94,0.3);}
+        .btn-run:hover:not(:disabled){box-shadow:0 8px 22px rgba(34,197,94,0.45);}
+        .btn-stop{background:rgba(239,68,68,0.16);color:#fca5a5;border:1px solid rgba(239,68,68,0.4);}
+        .btn-stop:hover:not(:disabled){background:rgba(239,68,68,0.26);}
+        .btn-save{background:#2563eb;box-shadow:0 6px 18px rgba(37,99,235,0.3);}
+        .btn-save:hover{box-shadow:0 8px 22px rgba(37,99,235,0.45);}
+        .btn-clear{background:rgba(255,255,255,0.08);color:#e2e8f0;}
+        .btn-clear:hover{background:rgba(255,255,255,0.16);}
+        .progress-wrap{height:4px;border-radius:3px;background:rgba(255,255,255,0.08);overflow:hidden;}
+        .progress-fill{height:100%;width:0%;border-radius:3px;background:#3b82f6;transition:width 0.35s cubic-bezier(0.22,0.61,0.36,1);}
+        .flow-zone{position:relative;flex:1;min-height:190px;min-width:0;max-width:100%;border-radius:18px;background:#101a2e;border:1px dashed rgba(59,130,246,0.28);padding:16px 18px;display:flex;align-items:center;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;}
+        .flow-zone::-webkit-scrollbar{height:5px;}
+        .flow-zone::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.16);border-radius:3px;}
+        .flow-zone.drop-active{border-color:rgba(34,211,238,0.7);background:#0f1d33;box-shadow:inset 0 0 40px rgba(34,211,238,0.08);}
+        .flow{display:flex;align-items:center;gap:22px;min-height:100%;padding:6px 4px;flex:0 0 auto;width:max-content;}
+        .flow-empty{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;color:#64748b;font-size:13.5px;line-height:1.9;pointer-events:none;}
+        .flow-empty span{display:block;font-size:30px;margin-bottom:6px;opacity:0.7;}
+        .piece{position:relative;flex:0 0 auto;width:176px;background:#1a2436;border:1px solid rgba(255,255,255,0.09);border-radius:14px;padding:10px 12px 11px;box-shadow:0 6px 18px rgba(0,0,0,0.32);transition:transform 0.18s ease,box-shadow 0.22s ease,border-color 0.22s ease;}
+        
+        .piece::before{content:"";position:absolute;left:-10px;top:50%;margin-top:-10px;width:20px;height:20px;border-radius:50%;background:#101a2e;}
+        .piece::after{content:"";position:absolute;right:-10px;top:50%;margin-top:-10px;width:20px;height:20px;border-radius:50%;background:#1a2436;border:1px solid rgba(255,255,255,0.09);}
+        .piece:first-child::before{display:none;}
+        .piece:last-child::after{display:none;}
+        .piece.active{border-color:rgba(34,197,94,0.75);box-shadow:0 0 0 2px rgba(34,197,94,0.28),0 10px 26px rgba(34,197,94,0.22);transform:translateY(-3px);}
+        .piece.dragging{opacity:0.55;transform:scale(0.96);}
+        .piece-head{display:flex;align-items:center;gap:7px;margin-bottom:6px;}
+        .piece-icon{width:24px;height:24px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff;flex-shrink:0;}
+        .piece-title{font-size:13.5px;font-weight:600;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+        .piece-grip{cursor:grab;color:rgba(148,163,184,0.55);font-size:14px;padding:0 2px;touch-action:none;transition:color 0.2s ease;}
+        .piece-grip:hover{color:#cbd5e1;}
+        .piece-del{border:none;background:transparent;color:rgba(148,163,184,0.55);font-size:12px;cursor:pointer;padding:1px 3px;border-radius:6px;transition:all 0.16s ease;}
+        .piece-del:hover{background:rgba(239,68,68,0.22);color:#fca5a5;}
+        .piece-field{display:flex;align-items:center;gap:6px;font-size:11.5px;color:#94a3b8;}
+        .piece-field input{flex:1;min-width:0;background:rgba(15,23,42,0.85);border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:4px 8px;color:#f1f5f9;font-size:12px;font-family:inherit;outline:none;transition:border-color 0.2s ease;}
+        .piece-field input:focus{border-color:rgba(59,130,246,0.75);}
+        .piece-hint{font-size:10.5px;color:#64748b;margin-top:4px;}
+        .palette{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;background:rgba(15,23,42,0.55);border:1px solid rgba(255,255,255,0.07);overflow-x:auto;scrollbar-width:thin;}
+        .palette::-webkit-scrollbar{height:4px;}
+        .palette::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.15);border-radius:3px;}
+        .palette-label{font-size:11px;color:#64748b;writing-mode:vertical-rl;letter-spacing:2px;flex-shrink:0;margin-right:2px;}
+        .pal{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:8px 12px 8px 9px;border-radius:12px;background:#1a2436;border:1px dashed rgba(255,255,255,0.14);cursor:pointer;transition:transform 0.16s ease,border-color 0.2s ease,box-shadow 0.22s ease;}
+                .pal:hover{transform:translateY(-2px);border-color:rgba(59,130,246,0.65);box-shadow:0 8px 20px rgba(37,99,235,0.25);}
+        .pal:active{transform:scale(0.96);}
+        .pal .piece-icon{width:22px;height:22px;font-size:11px;}
+        .pal span{font-size:12.5px;color:#e2e8f0;white-space:nowrap;}
+        .c-blue{background:linear-gradient(135deg,#3b82f6,#1d4ed8);}
+        .c-orange{background:linear-gradient(135deg,#f97316,#c2410c);}
+        .c-cyan{background:linear-gradient(135deg,#06b6d4,#0e7490);}
+        .c-red{background:linear-gradient(135deg,#ef4444,#b91c1c);}
+        .c-slate{background:linear-gradient(135deg,#64748b,#334155);}
+        .c-amber{background:linear-gradient(135deg,#f59e0b,#b45309);}
+        .c-purple{background:#2563eb;}
+        .c-green{background:linear-gradient(135deg,#22c55e,#15803d);}
+        .c-indigo{background:#2563eb;}
+        .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(14px);background:rgba(30,41,59,0.97);border:1px solid rgba(255,255,255,0.14);color:#e2e8f0;padding:11px 22px;border-radius:12px;font-size:13.5px;opacity:0;pointer-events:none;transition:all 0.26s cubic-bezier(0.22,0.61,0.36,1);z-index:99;box-shadow:0 12px 30px rgba(0,0,0,0.45);}
+        .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+        .toast.ok{border-color:rgba(34,197,94,0.5);}
+        .toast.err{border-color:rgba(239,68,68,0.5);}
+        .back-btn{position:fixed;top:16px;right:16px;width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.18);color:#fff;font-size:20px;text-decoration:none;z-index:98;transition:all 0.2s ease;}
+        .back-btn:hover{background:rgba(255,255,255,0.2);transform:scale(1.05);}
+        .confirm-mask{position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(2,6,23,0.62);opacity:0;transition:opacity 0.2s ease;}
+        .confirm-mask.show{opacity:1;}
+        .confirm-box{width:100%;max-width:340px;background:rgba(30,41,59,0.98);border:1px solid rgba(255,255,255,0.14);border-radius:18px;padding:20px 20px 16px;box-shadow:0 24px 60px rgba(0,0,0,0.5);transform:translateY(12px) scale(0.96);transition:transform 0.22s cubic-bezier(0.22,0.61,0.36,1);}
+        .confirm-mask.show .confirm-box{transform:translateY(0) scale(1);}
+        .confirm-title{font-size:15.5px;font-weight:600;margin-bottom:8px;}
+        .confirm-text{font-size:13px;color:#94a3b8;line-height:1.7;word-break:break-word;}
+        .confirm-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:18px;}
+        .confirm-btn{border:none;border-radius:10px;padding:8px 16px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;transition:transform 0.16s ease,box-shadow 0.22s ease,background 0.2s ease;}
+        .confirm-btn:active{transform:scale(0.96);}
+        .confirm-btn.cancel{background:rgba(255,255,255,0.1);color:#e2e8f0;}
+        .confirm-btn.cancel:hover{background:rgba(255,255,255,0.18);}
+        .confirm-btn.ok{background:linear-gradient(135deg,#ef4444,#b91c1c);color:#fff;box-shadow:0 6px 16px rgba(239,68,68,0.3);}
+        .confirm-btn.ok:hover{box-shadow:0 8px 20px rgba(239,68,68,0.45);}
+        @media(max-width:900px){
+            body{padding:12px;}
+            .layout{grid-template-columns:1fr;gap:10px;}
+            .side{max-height:210px;}
+            .workspace{padding:12px;}
+            .piece{width:158px;}
+            .flow-zone{min-height:170px;padding:12px;}
+            .brand{font-size:18px;}
+            .brand-logo{width:30px;height:30px;font-size:15px;}
+            .name-input{font-size:14px;padding:8px 12px;}
+            .btn{padding:8px 13px;font-size:12.5px;}
+        }
+    </style>
+    <link rel="stylesheet" href="/dist/css/icons.css">
+    <script src="/dist/js/icons.js"></script>
+</head>
+<body>
+    <a href="javascript:window.close()" class="back-btn" title="返回"><svg class="icon"><use href="/dist/assets/icons.svg#back"></use></svg></a>
+    <div class="page">
+        <div class="topbar">
+            <div class="brand">
+                <div class="brand-logo"><img src="/api/icon/shortcut.png" alt="弦月UGV"></div>
+                <div>快捷指令</div>
+            </div>
+            <div class="topbar-spacer"></div>
+            <div class="status-chip" id="statusChip"><span class="dot"></span><span id="statusText">空闲</span></div>
+        </div>
+        <div class="layout">
+            <div class="panel side">
+                <div class="side-head"><span>指令库</span><button class="btn-new" id="btnNew">＋ 新建</button></div>
+                <div class="lib" id="lib"></div>
+            </div>
+            <div class="panel workspace">
+                <div class="ws-head">
+                    <input class="name-input" id="nameInput" maxlength="24" placeholder="给这条指令起个名字">
+                    <div class="ws-actions">
+                        <button class="btn btn-run" id="btnRun"><svg class="icon ico-fill"><use href="/dist/assets/icons.svg#play"></use></svg> 运行</button>
+                        <button class="btn btn-stop" id="btnStop" disabled><svg class="icon ico-fill"><use href="/dist/assets/icons.svg#stop"></use></svg> 停止</button>
+                        <button class="btn btn-clear" id="btnClear">清空</button>
+                        <button class="btn btn-save" id="btnSave"><svg class="icon"><use href="/dist/assets/icons.svg#save"></use></svg> 保存</button>
+                    </div>
+                </div>
+                <div class="progress-wrap"><div class="progress-fill" id="progressFill"></div></div>
+                <div class="flow-zone" id="flowZone">
+                    <div class="flow" id="flow"></div>
+                </div>
+                <div class="palette" id="palette"><div class="palette-label">拼图</div></div>
+            </div>
+        </div>
+    </div>
+    <div class="toast" id="toast"></div>
+    <script>
+        const TYPE_FALLBACK = {
+            forward: {label:'前进', icon:'\ue015', color:'c-blue', params:{gear:1}, ranges:{gear:[1,6]}},
+            backward:{label:'后退', icon:'\ue014', color:'c-orange', params:{gear:1}, ranges:{gear:[1,6]}},
+            left:    {label:'左转', icon:'\ue000', color:'c-cyan', params:{gear:2}, ranges:{gear:[1,6]}},
+            right:   {label:'右转', icon:'\ue04e', color:'c-cyan', params:{gear:2}, ranges:{gear:[1,6]}},
+            stop:    {label:'停止', icon:'\ue067', color:'c-red', params:{}},
+            wait:    {label:'等待', icon:'\ue033', color:'c-slate', params:{seconds:3}, ranges:{seconds:[0.1,600]}},
+            horn:    {label:'鸣笛', icon:'\ue03c', color:'c-amber', params:{}},
+            park:    {label:'拉手刹', icon:'\ue048', color:'c-purple', params:{}},
+            unpark:  {label:'放手刹', icon:'\ue075', color:'c-green', params:{}},
+            speak:   {label:'语音播报', icon:'\ue07b', color:'c-indigo', params:{text:'你好呀，我是弦月小车'}}
+        };
+        let types = TYPE_FALLBACK;
+        let shortcuts = [];
+        let currentIndex = null;
+        let running = false;
+        let pollTimer = null;
+        let dragCtx = null;
+        let renderedActive = -2;
+        function el(id) { return document.getElementById(id); }
+        function toast(msg, kind) {
+            const box = el('toast');
+            box.textContent = msg;
+            box.className = 'toast show' + (kind ? ' ' + kind : '');
+            clearTimeout(toast._t);
+            toast._t = setTimeout(() => { box.className = 'toast' + (kind ? ' ' + kind : ''); }, 2200);
+        }
+        function confirmDialog(title, text, okText) {
+            return new Promise(resolve => {
+                const mask = document.createElement('div');
+                mask.className = 'confirm-mask';
+                mask.innerHTML =
+                    '<div class="confirm-box" role="dialog" aria-modal="true">' +
+                        '<div class="confirm-title"></div>' +
+                        '<div class="confirm-text"></div>' +
+                        '<div class="confirm-actions">' +
+                            '<button type="button" class="confirm-btn cancel">取消</button>' +
+                            '<button type="button" class="confirm-btn ok"></button>' +
+                        '</div>' +
+                    '</div>';
+                mask.querySelector('.confirm-title').textContent = title;
+                mask.querySelector('.confirm-text').textContent = text;
+                mask.querySelector('.confirm-btn.ok').textContent = okText || '确定';
+                document.body.appendChild(mask);
+                requestAnimationFrame(() => mask.classList.add('show'));
+                let settled = false;
+                const close = (val) => {
+                    if (settled) return;
+                    settled = true;
+                    document.removeEventListener('keydown', onKey);
+                    mask.classList.remove('show');
+                    setTimeout(() => mask.remove(), 220);
+                    resolve(val);
+                };
+                const onKey = (e) => {
+                    if (e.key === 'Escape') { e.preventDefault(); close(false); }
+                    else if (e.key === 'Enter') { e.preventDefault(); close(true); }
+                };
+                document.addEventListener('keydown', onKey);
+                mask.addEventListener('click', (e) => { if (e.target === mask) close(false); });
+                mask.querySelector('.confirm-btn.cancel').addEventListener('click', () => close(false));
+                mask.querySelector('.confirm-btn.ok').addEventListener('click', () => close(true));
+                setTimeout(() => mask.querySelector('.confirm-btn.cancel').focus(), 60);
+            });
+        }
+        function current() { return currentIndex === null ? null : (shortcuts[currentIndex] || null); }
+        function meta(type) {
+            const m = types[type] || TYPE_FALLBACK[type];
+            if (!m) return {label: type, icon: '•', color: 'c-slate', params: {}};
+            const color = m.color ? (m.color.indexOf('c-') === 0 ? m.color : 'c-' + m.color) : 'c-slate';
+            return {label: m.label, icon: m.icon || '•', color: color, params: m.params || {}};
+        }
+        function renderLib() {
+            const box = el('lib');
+            box.innerHTML = '';
+            if (!shortcuts.length) {
+                box.innerHTML = '<div style="color:#64748b;font-size:12.5px;padding:14px 6px;line-height:1.8;">还没有指令<br>点右上角「新建」开始拼装</div>';
+                return;
+            }
+            shortcuts.forEach((s, index) => {
+                const item = document.createElement('div');
+                item.className = 'lib-item' + (index === currentIndex ? ' active' : '');
+                const icon = document.createElement('div');
+                icon.className = 'lib-icon';
+                icon.textContent = s.icon || '\ue082';
+                const metaBox = document.createElement('div');
+                metaBox.className = 'lib-meta';
+                const name = document.createElement('div');
+                name.className = 'lib-name';
+                name.textContent = s.name;
+                const sub = document.createElement('div');
+                sub.className = 'lib-sub';
+                sub.textContent = (s.steps ? s.steps.length : 0) + ' 个步骤';
+                metaBox.appendChild(name);
+                metaBox.appendChild(sub);
+                const del = document.createElement('button');
+                del.className = 'lib-del';
+                del.textContent = '\ue019';
+                del.title = '删除';
+                del.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    askDeleteShortcut(index);
+                });
+                item.appendChild(icon);
+                item.appendChild(metaBox);
+                item.appendChild(del);
+                item.addEventListener('click', () => selectShortcut(index));
+                box.appendChild(item);
+            });
+        }
+        async function askDeleteShortcut(index) {
+            if (running) { toast('指令正在运行，请先停止'); return; }
+            const s = shortcuts[index];
+            if (!s) return;
+            const ok = await confirmDialog(
+                '删除指令',
+                '确定要删除「' + s.name + '」吗？删除后无法恢复。',
+                '删除'
+            );
+            if (!ok) return;
+            deleteShortcut(index);
+        }
+        function renderPalette() {
+            const box = el('palette');
+            box.innerHTML = '<div class="palette-label">拼图</div>';
+            Object.keys(types).forEach(type => {
+                const m = meta(type);
+                const b = document.createElement('div');
+                b.className = 'pal';
+                b.dataset.type = type;
+                b.innerHTML = '<div class="piece-icon ' + m.color + '">' + m.icon + '</div><span>' + m.label + '</span>';
+                b.addEventListener('click', () => addStep(type));
+                box.appendChild(b);
+            });
+        }
+        function stepField(type, params, onChange) {
+            const wrap = document.createElement('div');
+            wrap.className = 'piece-field';
+            if (type === 'wait') {
+                const label = document.createElement('span');
+                label.textContent = '秒数';
+                const input = document.createElement('input');
+                input.type = 'number';
+                input.min = '0.5';
+                input.max = '600';
+                input.step = '0.5';
+                input.value = params.seconds;
+                input.addEventListener('input', () => {
+                    const v = parseFloat(input.value);
+                    if (!isNaN(v) && v > 0) onChange({seconds: v});
+                });
+                wrap.appendChild(label);
+                wrap.appendChild(input);
+            } else if (type === 'speak') {
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.maxLength = 60;
+                input.value = params.text;
+                input.placeholder = '播报内容';
+                input.addEventListener('input', () => onChange({text: input.value}));
+                wrap.appendChild(input);
+            } else if (params.gear !== undefined) {
+                const label = document.createElement('span');
+                label.textContent = '挡位';
+                const input = document.createElement('input');
+                input.type = 'number';
+                input.min = '1';
+                input.max = '6';
+                input.step = '1';
+                input.value = params.gear;
+                input.addEventListener('input', () => {
+                    const v = parseInt(input.value, 10);
+                    if (!isNaN(v) && v >= 1 && v <= 6) onChange({gear: v});
+                });
+                wrap.appendChild(label);
+                wrap.appendChild(input);
+            } else {
+                return null;
+            }
+            return wrap;
+        }
+        function renderFlow(activeIndex) {
+            renderedActive = (activeIndex === undefined ? -1 : activeIndex);
+            const box = el('flow');
+            box.innerHTML = '';
+            const s = current();
+            if (!s || !s.steps.length) {
+                const empty = document.createElement('div');
+                empty.className = 'flow-empty';
+                empty.innerHTML = '<span>\ue051</span>把下方拼图点进来<br>拖住 ⠿ 可调整顺序';
+                box.appendChild(empty);
+                return;
+            }
+            s.steps.forEach((step, index) => {
+                const m = meta(step.type);
+                const piece = document.createElement('div');
+                piece.className = 'piece' + (activeIndex === index ? ' active' : '');
+                piece.dataset.index = String(index);
+                piece.style.animationDelay = Math.min(index * 24, 240) + 'ms';
+                const head = document.createElement('div');
+                head.className = 'piece-head';
+                const grip = document.createElement('div');
+                grip.className = 'piece-grip';
+                grip.textContent = '⠿';
+                grip.title = '拖动排序';
+                const icon = document.createElement('div');
+                icon.className = 'piece-icon ' + m.color;
+                icon.textContent = m.icon;
+                const title = document.createElement('div');
+                title.className = 'piece-title';
+                title.textContent = m.label;
+                const del = document.createElement('button');
+                del.className = 'piece-del';
+                del.textContent = '\ue019';
+                del.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    removeStep(index);
+                });
+                head.appendChild(grip);
+                head.appendChild(icon);
+                head.appendChild(title);
+                head.appendChild(del);
+                piece.appendChild(head);
+                const field = stepField(step.type, step.params || {}, (patch) => {
+                    Object.assign(step.params, patch);
+                });
+                if (field) piece.appendChild(field);
+                if (step.type === 'speak') {
+                    const hint = document.createElement('div');
+                    hint.className = 'piece-hint';
+                    hint.textContent = 'TTS 实时合成后播放';
+                    piece.appendChild(hint);
+                }
+                grip.addEventListener('pointerdown', (e) => startDrag(e, index, piece));
+                box.appendChild(piece);
+            });
+        }
+        function startDrag(event, index, piece) {
+            if (running) return;
+            event.preventDefault();
+            piece.setPointerCapture(event.pointerId);
+            dragCtx = {index: index, piece: piece, pointerId: event.pointerId};
+            piece.classList.add('dragging');
+            const onMove = (e) => {
+                if (!dragCtx) return;
+                const list = Array.from(el('flow').children).filter(n => n.classList && n.classList.contains('piece'));
+                const target = list.find(node => {
+                    if (node === piece) return false;
+                    const rect = node.getBoundingClientRect();
+                    return e.clientX >= rect.left && e.clientX <= rect.right;
+                });
+                const s = current();
+                if (!target || !s) return;
+                const rect = target.getBoundingClientRect();
+                const targetIndex = parseInt(target.dataset.index, 10);
+                const before = e.clientX < rect.left + rect.width / 2;
+                let insertAt = before ? targetIndex : targetIndex + 1;
+                if (insertAt > dragCtx.index) insertAt -= 1;
+                if (insertAt === dragCtx.index) return;
+                const [moved] = s.steps.splice(dragCtx.index, 1);
+                s.steps.splice(insertAt, 0, moved);
+                dragCtx.index = insertAt;
+                renderFlow();
+                const fresh = el('flow').querySelectorAll('.piece')[insertAt];
+                if (fresh) fresh.classList.add('dragging');
+                dragCtx.piece = fresh || piece;
+            };
+            const onUp = () => {
+                if (dragCtx && dragCtx.piece) dragCtx.piece.classList.remove('dragging');
+                dragCtx = null;
+                document.removeEventListener('pointermove', onMove);
+                document.removeEventListener('pointerup', onUp);
+                renderFlow();
+            };
+            document.addEventListener('pointermove', onMove);
+            document.addEventListener('pointerup', onUp);
+        }
+        function addStep(type) {
+            const s = current();
+            if (!s) return;
+            if (running) { toast('指令正在运行，暂时不能编辑'); return; }
+            if (s.steps.length >= 40) { toast('单条指令最多 40 个步骤'); return; }
+            const m = meta(type);
+            const params = JSON.parse(JSON.stringify(m.params || {}));
+            s.steps.push({type: type, params: params});
+            fetch('/api/ui/sound/tap').catch(() => {});
+            renderFlow();
+            const zone = el('flowZone');
+            zone.scrollLeft = zone.scrollWidth;
+        }
+        function removeStep(index) {
+            const s = current();
+            if (!s || running) return;
+            s.steps.splice(index, 1);
+            renderFlow();
+        }
+        function selectShortcut(index) {
+            if (running) { toast('指令正在运行，请先停止'); return; }
+            currentIndex = index;
+            const s = current();
+            el('nameInput').value = s ? s.name : '';
+            renderLib();
+            renderFlow();
+        }
+        function createShortcut() {
+            let n = shortcuts.length + 1;
+            while (shortcuts.some(s => s.name === '新指令 ' + n)) n++;
+            const s = {name: '新指令 ' + n, icon: '\ue082', steps: []};
+            shortcuts.push(s);
+            currentIndex = shortcuts.length - 1;
+            el('nameInput').value = s.name;
+            renderLib();
+            renderFlow();
+            el('nameInput').focus();
+        }
+        function deleteShortcut(index) {
+            if (running) { toast('指令正在运行，请先停止'); return; }
+            if (index < 0 || index >= shortcuts.length) return;
+            shortcuts.splice(index, 1);
+            if (!shortcuts.length) {
+                currentIndex = null;
+            } else if (currentIndex === index) {
+                currentIndex = Math.max(0, index - 1);
+            } else if (currentIndex > index) {
+                currentIndex--;
+            }
+            renderLib();
+            renderFlow();
+            el('nameInput').value = current() ? current().name : '';
+            persist(true);
+        }
+        async function persist(silent) {
+            const s = current();
+            if (s) s.name = (el('nameInput').value || '').trim() || '未命名指令';
+            const payload = {shortcuts: shortcuts.map(item => ({
+                name: item.name, icon: item.icon, steps: item.steps
+            }))};
+            try {
+                const r = await fetch('/api/shortcuts/save', {
+                    method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)
+                });
+                const d = await r.json();
+                if (!silent || d.status !== 'success') toast(d.message || '已保存', d.status === 'success' ? 'ok' : 'err');
+                renderLib();
+                return d.status === 'success';
+            } catch (e) {
+                toast('保存失败，请检查连接', 'err');
+                return false;
+            }
+        }
+        async function runShortcut() {
+            if (running) return;
+            const s = current();
+            if (!s || !s.steps.length) { toast('先拼装几个步骤再运行吧', 'err'); return; }
+            const ok = await persist(true);
+            if (!ok) return;
+            try {
+                const r = await fetch('/api/shortcuts/run', {
+                    method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({name: s.name})
+                });
+                const d = await r.json();
+                if (d.status !== 'success') { toast(d.message || '启动失败', 'err'); return; }
+                toast('开始执行 · ' + s.name, 'ok');
+            } catch (e) {
+                toast('启动失败，请检查连接', 'err');
+            }
+        }
+        async function stopShortcut() {
+            try {
+                const r = await fetch('/api/shortcuts/stop', {method: 'POST'});
+                const d = await r.json();
+                toast(d.message || '已发送停止', d.status === 'success' ? 'ok' : 'err');
+            } catch (e) {
+                toast('停止失败', 'err');
+            }
+        }
+        function applyStatus(st) {
+            const chip = el('statusChip');
+            const text = el('statusText');
+            const s = current();
+            const total = (s && s.steps.length) || st.total || 0;
+            running = !!st.running;
+            el('btnRun').disabled = running;
+            el('btnStop').disabled = !running;
+            chip.classList.remove('running', 'error');
+            if (running) {
+                chip.classList.add('running');
+                text.textContent = st.message || '执行中';
+                const done = st.index >= 0 ? st.index : 0;
+                el('progressFill').style.width = total ? Math.min(100, Math.round((done / total) * 100)) + '%' : '0%';
+                if (st.index !== renderedActive) renderFlow(st.index);
+            } else {
+                el('progressFill').style.width = '0%';
+                const msg = st.message || '空闲';
+                text.textContent = msg;
+                if (msg.indexOf('中断') === 0 || msg.indexOf('异常') === 0) chip.classList.add('error');
+                if (renderedActive !== -1) renderFlow(-1);
+            }
+        }
+        async function pollStatus() {
+            try {
+                const r = await fetch('/api/shortcuts/status', {cache: 'no-store'});
+                const st = await r.json();
+                applyStatus(st);
+            } catch (e) {}
+        }
+        async function boot() {
+            try {
+                const r = await fetch('/api/shortcuts', {cache: 'no-store'});
+                const d = await r.json();
+                if (d && d.types) types = d.types;
+                shortcuts = (d && d.shortcuts) ? d.shortcuts : [];
+            } catch (e) {
+                shortcuts = [];
+            }
+            renderPalette();
+            if (shortcuts.length) {
+                currentIndex = 0;
+                el('nameInput').value = shortcuts[0].name;
+            } else {
+                createShortcut();
+            }
+            renderLib();
+            renderFlow();
+            await pollStatus();
+            pollTimer = setInterval(pollStatus, 800);
+        }
+        el('btnNew').addEventListener('click', createShortcut);
+        el('btnSave').addEventListener('click', () => persist(false));
+        el('btnRun').addEventListener('click', runShortcut);
+        el('btnStop').addEventListener('click', stopShortcut);
+        el('btnClear').addEventListener('click', () => {
+            const s = current();
+            if (!s || running) return;
+            s.steps = [];
+            renderFlow();
+        });
+        el('nameInput').addEventListener('input', () => {
+            const s = current();
+            if (!s) return;
+            s.name = (el('nameInput').value || '').trim() || '未命名指令';
+            renderLib();
+        });
+        boot();
+    </script>
+</body>
+</html>

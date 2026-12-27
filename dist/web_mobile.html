@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" type="image/png" href="/api/icon/mobile.png"/>
+<title>弦月小车APP</title>
+<style>
+    *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+    html,body{height:100%;}
+    body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",Helvetica,"Microsoft YaHei",sans-serif;background:#f2f2f7;color:#1d1d1f;overscroll-behavior:none;-webkit-font-smoothing:antialiased;}
+    :root{--bg:#f2f2f7;--card:#ffffff;--t1:#1d1d1f;--t2:#8e8e93;--t3:#c7c7cc;--blue:#007aff;--green:#34c759;--orange:#ff9500;--red:#ff3b30;--sep:#ececf0;}
+    .app{display:flex;flex-direction:column;height:100vh;height:100dvh;max-width:560px;margin:0 auto;background:var(--bg);position:relative;}
+    .pages{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding-bottom:16px;}
+    .pages::-webkit-scrollbar{width:0;height:0;}
+    .page{display:none;}
+    .page.active{display:block;}
+        .page-header{padding:20px 20px 12px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;}
+    .page-header h1{font-size:28px;font-weight:700;letter-spacing:-0.6px;line-height:1.15;}
+    .page-sub{font-size:13px;color:var(--t2);margin-top:4px;}
+    .section-title{font-size:13px;font-weight:600;color:var(--t2);padding:0 20px;margin:22px 0 10px;letter-spacing:0.2px;}
+    .card{background:var(--card);border-radius:16px;margin:0 16px;box-shadow:0 1px 2px rgba(0,0,0,0.04);overflow:hidden;}
+    .empty{text-align:center;color:var(--t3);font-size:13px;padding:26px 10px;}
+    .weather-card{margin:6px 16px 4px;border-radius:20px;background:linear-gradient(135deg,#5ac8fa 0%,#007aff 100%);color:#fff;padding:18px 20px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 10px 24px rgba(0,122,255,0.22);position:relative;overflow:hidden;}
+    .weather-card::after{content:"";position:absolute;right:-30px;top:-40px;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,0.13);}
+    .weather-card::before{content:"";position:absolute;right:30px;bottom:-55px;width:90px;height:90px;border-radius:50%;background:rgba(255,255,255,0.09);}
+    .weather-left{display:flex;align-items:center;gap:14px;position:relative;z-index:1;}
+    .weather-emoji{font-size:38px;line-height:1;}
+    .weather-city{font-size:17px;font-weight:600;letter-spacing:0.2px;}
+    .weather-desc{font-size:12.5px;opacity:0.88;margin-top:4px;}
+    .weather-temp{font-size:34px;font-weight:300;letter-spacing:-1px;position:relative;z-index:1;}
+    .apps-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px 6px;padding:0 14px;}
+    .app-item{display:flex;flex-direction:column;align-items:center;gap:7px;background:none;border:none;cursor:pointer;font-family:inherit;color:inherit;padding:2px;transition:transform .15s;min-width:0;}
+    .app-item:active{transform:scale(0.9);}
+    .app-icon{width:56px;height:56px;border-radius:16px;background:#f0f0f3;overflow:hidden;position:relative;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,0.06);}
+    .app-icon img{width:100%;height:100%;object-fit:cover;display:block;}
+    .app-icon .fallback{display:none;font-size:22px;font-weight:700;color:#c7c7cc;position:absolute;inset:0;align-items:center;justify-content:center;}
+    .app-icon.fail img{display:none;}
+    .app-icon.fail .fallback{display:flex;}
+    .app-label{font-size:11px;color:#3a3a3c;text-align:center;line-height:1.25;max-width:72px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+    .nearby-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 10px;}
+    .nearby-head .title{font-size:15px;font-weight:600;display:flex;align-items:center;gap:7px;}
+    .scan-btn{border:none;background:#eef4ff;color:var(--blue);font-size:13px;font-weight:600;padding:7px 15px;border-radius:20px;cursor:pointer;font-family:inherit;transition:all .15s;}
+    .scan-btn:active{transform:scale(0.95);background:#dfeaff;}
+    .scan-btn:disabled{opacity:0.55;color:var(--t2);background:#f2f2f7;}
+    .nearby-list{padding:0 16px 6px;}
+    .nearby-item{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--sep);}
+    .nearby-item:first-child{border-top:none;}
+    .nearby-avatar{width:40px;height:40px;border-radius:12px;flex-shrink:0;background:#f0f5ff;display:flex;align-items:center;justify-content:center;font-size:19px;overflow:hidden;}
+    .nearby-info{flex:1;min-width:0;}
+    .nearby-name{font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:5px;}
+    .nearby-name .name-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+    .nearby-src{flex-shrink:0;font-size:11px;letter-spacing:1px;padding:1px 6px;border-radius:8px;background:#eef4ff;line-height:1.5;}
+    .nearby-dist{flex-shrink:0;font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:8px;background:#e9f9ee;color:var(--green);line-height:1.6;}
+    .nearby-dist.medium{background:#fff4e5;color:var(--orange);}
+    .nearby-dist.far{background:#ffeceb;color:var(--red);}
+    .nearby-meta{font-size:12px;color:var(--t2);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    .nearby-dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px rgba(52,199,89,0.15);flex-shrink:0;}
+    .car-head{padding:20px 20px 6px;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;}
+    .car-title{font-size:20px;font-weight:700;letter-spacing:-0.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    .car-status{font-size:12.5px;color:var(--t2);margin-top:5px;display:flex;align-items:center;gap:6px;}
+    .status-dot{width:6px;height:6px;border-radius:50%;background:var(--green);flex-shrink:0;}
+    .battery-pill{flex-shrink:0;display:flex;flex-direction:column;align-items:flex-end;gap:7px;padding-top:2px;}
+    .battery-pill .battery-bar-text{font-size:17px;font-weight:700;letter-spacing:-0.3px;line-height:1;color:var(--green);transition:color .3s;}
+    .battery-pill.low .battery-bar-text{color:var(--orange);}
+    .battery-pill.critical .battery-bar-text{color:var(--red);}
+    .battery-pill .battery-bar{width:96px;height:7px;border-radius:4px;background:#e8e8ed;overflow:hidden;}
+    .battery-fill{height:100%;border-radius:4px;width:0%;background:linear-gradient(90deg,#34c759,#30d158);transition:width .6s ease,background .4s;}
+    .battery-fill.low{background:linear-gradient(90deg,#ff9500,#ffb340);}
+    .battery-fill.critical{background:linear-gradient(90deg,#ff3b30,#ff6961);}
+    .car-visual{margin:12px 16px 0;border-radius:20px;background:#ffffff;display:flex;align-items:center;justify-content:center;min-height:140px;position:relative;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,0.04);}
+    .car-visual img{width:100%;max-height:210px;object-fit:contain;display:block;}
+    .car-visual video{width:100%;max-height:210px;object-fit:contain;display:block;background:#ffffff;}
+    .car-fallback{display:none;font-size:64px;padding:40px 0;opacity:0.35;}
+    .gear-badge{position:absolute;top:12px;left:14px;padding:3px 13px;border-radius:9px;font-size:15px;font-weight:800;letter-spacing:1px;background:rgba(0,0,0,0.55);color:#fff;transition:background .3s;z-index:5;}
+    .gear-badge.d{background:rgba(52,199,89,0.85);}
+    .gear-badge.r{background:rgba(255,149,0,0.85);}
+    .stat-row{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:12px 16px 0;}
+    .stat-card{background:var(--card);border-radius:16px;padding:14px 8px;text-align:center;box-shadow:0 1px 2px rgba(0,0,0,0.04);}
+    .stat-value{font-size:24px;font-weight:700;letter-spacing:-0.5px;color:var(--t1);line-height:1.1;}
+    .stat-value .unit{font-size:12px;font-weight:500;color:var(--t2);margin-left:2px;}
+    .stat-label{font-size:11.5px;color:var(--t2);margin-top:5px;}
+    .ctrl-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:268px;margin:0 auto;padding:0 16px;}
+    .ctrl-btn{aspect-ratio:1/1;border-radius:18px;border:none;background:var(--card);color:var(--t1);font-size:20px;line-height:1;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,0.07);display:flex;align-items:center;justify-content:center;transition:all .14s;font-family:inherit;position:relative;}
+    .ctrl-btn:active{transform:scale(0.92);background:#f0f0f3;}
+    .ctrl-btn.stop{background:#ffeceb;color:var(--red);font-size:17px;}
+    .ctrl-btn.stop:active{background:#ffdcd9;}
+    .ctrl-btn.turn-active{background:#e9f9ee;color:var(--green);box-shadow:0 0 0 2px rgba(52,199,89,0.35);}
+    .acc-row{display:flex;align-items:center;justify-content:space-between;padding:15px 16px;}
+    .acc-row .label{font-size:14.5px;font-weight:500;display:flex;align-items:center;gap:8px;}
+    .acc-row .sub{font-size:11.5px;color:var(--t2);margin-top:3px;}
+    .switch{width:50px;height:30px;border-radius:16px;background:#e4e4e9;position:relative;cursor:pointer;transition:background .25s;flex-shrink:0;border:none;padding:0;}
+    .switch::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,0.18);transition:transform .25s;}
+    .switch.on{background:var(--green);}
+    .switch.on::after{transform:translateX(20px);}
+    .music-card{display:flex;align-items:center;gap:13px;padding:13px 16px;}
+    .music-art{width:48px;height:48px;border-radius:12px;flex-shrink:0;background:#2563eb;display:flex;align-items:center;justify-content:center;font-size:22px;overflow:hidden;color:rgba(255,255,255,0.9);}
+    .music-art img{width:100%;height:100%;object-fit:cover;}
+    .music-info{flex:1;min-width:0;}
+    .music-title{font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    .music-artist{font-size:12px;color:var(--t2);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    .music-ctrl{display:flex;align-items:center;gap:4px;flex-shrink:0;}
+    .music-ctrl button{width:36px;height:36px;border-radius:50%;border:none;background:transparent;color:var(--t1);font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .14s;font-family:inherit;}
+    .music-ctrl button:active{transform:scale(0.88);background:#f0f0f3;}
+    .music-ctrl .play{background:#eef4ff;color:var(--blue);}
+    .music-ctrl .play:active{background:#dfeaff;}
+    .profile-card{margin:14px 16px 0;background:var(--card);border-radius:20px;padding:20px 18px;display:flex;align-items:center;gap:15px;box-shadow:0 1px 2px rgba(0,0,0,0.04);}
+    .profile-avatar{width:60px;height:60px;border-radius:50%;flex-shrink:0;background:linear-gradient(135deg,#5ac8fa,#007aff);display:flex;align-items:center;justify-content:center;font-size:26px;color:#fff;overflow:hidden;box-shadow:0 4px 12px rgba(0,122,255,0.22);}
+    .profile-avatar img{width:100%;height:100%;object-fit:cover;display:block;}
+    .profile-info{flex:1;min-width:0;}
+    .profile-name{font-size:19px;font-weight:700;letter-spacing:-0.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    .profile-sub{font-size:12.5px;color:var(--t2);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    .sys-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:1px;background:var(--sep);}
+    .sys-item{background:var(--card);padding:15px 16px;}
+    .sys-key{font-size:12px;color:var(--t2);margin-bottom:6px;}
+    .sys-val{font-size:17px;font-weight:700;letter-spacing:-0.3px;}
+    .sys-val.small{font-size:14px;font-weight:600;}
+    .about-box{margin:22px 16px 10px;text-align:center;font-size:11.5px;color:var(--t3);line-height:1.9;}
+    .about-box .ver{color:var(--t2);font-weight:600;font-size:12.5px;}
+    .tabbar{display:flex;flex-shrink:0;background:rgba(255,255,255,0.96);border-top:1px solid var(--sep);padding-bottom:env(safe-area-inset-bottom);}
+    .tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:9px 0 8px;background:none;border:none;cursor:pointer;color:#8e8e93;font-size:10.5px;font-weight:500;font-family:inherit;transition:color .2s;}
+    .tab.active{color:var(--blue);}
+    .tab svg{width:25px;height:25px;display:block;}
+    .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(12px);background:rgba(28,28,30,0.9);color:#fff;padding:11px 22px;border-radius:22px;font-size:13px;opacity:0;pointer-events:none;transition:all .26s cubic-bezier(.3,.9,.4,1);z-index:9999;max-width:80%;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,0.22);}
+    .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+    .toast.error{background:rgba(255,59,48,0.94);}
+    .exit-btn{display:block;width:calc(100% - 32px);margin:0 16px 20px;padding:15px 0;border:none;border-radius:16px;background:var(--blue);color:#fff;font-size:16px;font-weight:600;font-family:inherit;cursor:pointer;box-shadow:0 4px 12px rgba(0,122,255,0.25);transition:all .15s;}
+    .exit-btn:active{transform:scale(0.97);background:#0066d6;}
+    .maint-btn{display:block;width:calc(100% - 32px);margin:0 16px 10px;padding:14px 0;border:none;border-radius:14px;background:#eef4ff;color:var(--blue);font-size:15px;font-weight:600;font-family:inherit;cursor:pointer;transition:all .15s;}
+    .maint-btn:active{transform:scale(0.97);background:#dfeaff;}
+</style>
+    <link rel="stylesheet" href="/dist/css/icons.css">
+    <script src="/dist/js/icons.js"></script>
+</head>
+<body>
+<div class="app">
+    <div class="pages" id="pages">
+        <section class="page" id="page-discover">
+            <div class="page-header">
+                <div>
+                    <h1>发现</h1>
+                    <div class="page-sub" id="discover-date">--</div>
+                </div>
+            </div>
+            <div class="weather-card">
+                <div class="weather-left">
+                    <div class="weather-emoji" id="weather-emoji"><svg class="icon"><use href="/dist/assets/icons.svg#sun"></use></svg></div>
+                    <div>
+                        <div class="weather-city" id="weather-city">杭州</div>
+                        <div class="weather-desc" id="weather-desc">正在获取天气…</div>
+                    </div>
+                </div>
+                <div class="weather-temp" id="weather-temp">--°</div>
+            </div>
+            <div class="section-title">附近的车</div>
+            <div class="card">
+                <div class="nearby-head">
+                    <span class="title">车友雷达</span>
+                    <button class="scan-btn" id="scan-btn" onclick="scanNearby()">开始搜索</button>
+                </div>
+                <div class="nearby-list" id="nearby-list">
+                    <div class="empty">点击「开始搜索」发现附近车辆</div>
+                </div>
+            </div>
+            <div class="section-title">全部应用</div>
+            <div class="apps-grid" id="apps-grid">
+                <div class="empty" style="grid-column:1/-1;">正在加载应用…</div>
+            </div>
+        </section>
+        <section class="page active" id="page-car">
+            <div class="car-head">
+                <div style="min-width:0;flex:1;">
+                    <div class="car-title" id="car-name">探索者的 Lunaxy UGV</div>
+                    <div class="car-status">
+                        <span class="status-dot" id="status-dot"></span>
+                        <span id="car-status-text">正在连接车辆…</span>
+                    </div>
+                </div>
+                <div class="battery-pill" id="battery-pill">
+                    <div class="battery-bar-text" id="battery-bar-text"><svg class="icon"><use href="/dist/assets/icons.svg#battery"></use></svg> -%</div>
+                    <div class="battery-bar">
+                        <div class="battery-fill" id="battery-fill"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="car-visual" id="car-visual">
+                <span class="gear-badge" id="gear-badge">P</span>
+                <img id="car-img" src="/api/static/car_mobile.jpg" alt="车辆"
+                     onerror="this.style.display='none';document.getElementById('car-fallback').style.display='flex';">
+                <video id="car-video-drive" loop muted playsinline preload="auto"
+                       poster="/api/static/car_mobile.jpg" style="display:none;">
+                    <source src="/api/static/car_mobile_drive.mp4" type="video/mp4">
+                </video>
+                <video id="car-video-reverse" loop muted playsinline preload="auto"
+                       poster="/api/static/car_mobile.jpg" style="display:none;">
+                    <source src="/api/static/car_mobile_reverse.mp4" type="video/mp4">
+                </video>
+                <div class="car-fallback" id="car-fallback"><svg class="icon"><use href="/dist/assets/icons.svg#car"></use></svg></div>
+            </div>
+            <div class="stat-row">
+                <div class="stat-card">
+                    <div class="stat-value" id="stat-range">--<span class="unit">km</span></div>
+                    <div class="stat-label">剩余续航</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="stat-speed">--<span class="unit">km/h</span></div>
+                    <div class="stat-label">当前速度</div>
+                </div>
+            </div>
+            <div class="section-title">远程控制</div>
+            <div class="ctrl-grid">
+                <button class="ctrl-btn" style="grid-column:1;grid-row:1;" onclick="sendHorn()"><svg class="icon"><use href="/dist/assets/icons.svg#megaphone"></use></svg></button>
+                <button class="ctrl-btn" style="grid-column:2;grid-row:1;" onclick="sendCmd('up')"><svg class="icon"><use href="/dist/assets/icons.svg#chevron-up"></use></svg></button>
+                <button class="ctrl-btn" id="btn-turn-left" style="grid-column:1;grid-row:2;" onclick="sendCmd('left')"><svg class="icon"><use href="/dist/assets/icons.svg#arrow-left"></use></svg></button>
+                <button class="ctrl-btn stop" style="grid-column:2;grid-row:2;" onclick="sendCmd('stop')"><svg class="icon ico-fill"><use href="/dist/assets/icons.svg#stop"></use></svg></button>
+                <button class="ctrl-btn" id="btn-turn-right" style="grid-column:3;grid-row:2;" onclick="sendCmd('right')"><svg class="icon ico-fill"><use href="/dist/assets/icons.svg#play"></use></svg></button>
+                <button class="ctrl-btn" style="grid-column:2;grid-row:3;" onclick="sendCmd('down')"><svg class="icon"><use href="/dist/assets/icons.svg#chevron-down"></use></svg></button>
+            </div>
+            <div class="section-title">驻车</div>
+            <div class="card">
+                <div class="acc-row">
+                    <div>
+                        <div class="label"><svg class="icon"><use href="/dist/assets/icons.svg#parking"></use></svg> 电子手刹</div>
+                        <div class="sub">拉起为 P 档，释放为 N 档</div>
+                    </div>
+                    <button class="switch" id="handbrake-switch" onclick="toggleHandbrake()"></button>
+                </div>
+            </div>
+            <div class="section-title">辅助驾驶</div>
+            <div class="card">
+                <div class="acc-row">
+                    <div>
+                        <div class="label">自适应巡航 ACC</div>
+                        <div class="sub">自动跟随前车、避让行人</div>
+                    </div>
+                    <button class="switch" id="acc-switch" onclick="toggleAcc()"></button>
+                </div>
+            </div>
+            <div class="section-title">媒体播放</div>
+            <div class="card" style="margin-bottom:6px;">
+                <div class="music-card">
+                    <div class="music-art" id="music-art"><svg class="icon"><use href="/dist/assets/icons.svg#music"></use></svg></div>
+                    <div class="music-info">
+                        <div class="music-title" id="music-title">暂无歌曲</div>
+                        <div class="music-artist" id="music-artist">未知歌手</div>
+                    </div>
+                    <div class="music-ctrl">
+                        <button onclick="mediaPrev()"><svg class="icon ico-fill"><use href="/dist/assets/icons.svg#skip-back"></use></svg></button>
+                        <button class="play" id="music-play" onclick="mediaToggle()"><svg class="icon ico-fill"><use href="/dist/assets/icons.svg#play"></use></svg></button>
+                        <button onclick="mediaNext()"><svg class="icon ico-fill"><use href="/dist/assets/icons.svg#skip-forward"></use></svg></button>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <section class="page" id="page-mine">
+            <div class="page-header">
+                <div>
+                    <h1>我的</h1>
+                    <div class="page-sub">弦月小车</div>
+                </div>
+            </div>
+            <div class="profile-card">
+                <div class="profile-avatar" id="profile-avatar"><svg class="icon"><use href="/dist/assets/icons.svg#user"></use></svg></div>
+                <div class="profile-info">
+                    <div class="profile-name" id="profile-name">探索者</div>
+                    <div class="profile-sub" id="profile-vehicle">探索者的 Lunaxy UGV</div>
+                </div>
+            </div>
+            <div class="section-title">系统状态</div>
+            <div class="card">
+                <div class="sys-grid">
+                    <div class="sys-item">
+                        <div class="sys-key"><svg class="icon"><use href="/dist/assets/icons.svg#cpu"></use></svg> CPU使用率</div>
+                        <div class="sys-val" id="sys-cpu">--</div>
+                    </div>
+                    <div class="sys-item">
+                        <div class="sys-key"><svg class="icon"><use href="/dist/assets/icons.svg#thermometer"></use></svg> 硬件温度</div>
+                        <div class="sys-val" id="sys-temp">--</div>
+                    </div>
+                    <div class="sys-item">
+                        <div class="sys-key"><svg class="icon"><use id="sys-lan-icon" href="/dist/assets/icons.svg#wifi-off"></use></svg> 局域网延迟</div>
+                        <div class="sys-val" id="sys-lan">--</div>
+                    </div>
+                    <div class="sys-item">
+                        <div class="sys-key"><svg class="icon"><use id="sys-wan-icon" href="/dist/assets/icons.svg#signal-off"></use></svg> 车联网延迟</div>
+                        <div class="sys-val" id="sys-wan">--</div>
+                    </div>
+                </div>
+            </div>
+            <div class="section-title">存储与内存</div>
+            <div class="card">
+                <div class="sys-grid">
+                    <div class="sys-item">
+                        <div class="sys-key">存储空间</div>
+                        <div class="sys-val small" id="sys-storage">--</div>
+                    </div>
+                    <div class="sys-item">
+                        <div class="sys-key">内存占用</div>
+                        <div class="sys-val small" id="sys-memory">--</div>
+                    </div>
+                </div>
+            </div>
+            <div class="section-title"><svg class="icon"><use href="/dist/assets/icons.svg#wrench"></use></svg> 车辆保养</div>
+            <div class="card">
+                <div class="sys-grid">
+                    <div class="sys-item">
+                        <div class="sys-key">上次保养</div>
+                        <div class="sys-val small" id="maint-last">--</div>
+                    </div>
+                    <div class="sys-item">
+                        <div class="sys-key">下次保养</div>
+                        <div class="sys-val small" id="maint-next">--</div>
+                    </div>
+                    <div class="sys-item" style="grid-column:1/-1;">
+                        <div class="sys-key">保养倒计时</div>
+                        <div class="sys-val" id="maint-days">--</div>
+                    </div>
+                </div>
+                <button class="maint-btn" onclick="resetMaintMobile()"><svg class="icon"><use href="/dist/assets/icons.svg#check"></use></svg> 已完成保养</button>
+            </div>
+            <div class="about-box">
+                <div class="ver">弦月小车App</div>
+                <div>MewCo OS 4.5 · Lunaxy UGV</div>
+                <div>枫云智能工作室 MewCo-AI Studio</div>
+            </div>
+            <button class="exit-btn" onclick="javascript:window.close()">退出APP</button>
+        </section>
+    </div>
+    <nav class="tabbar">
+        <button class="tab" data-tab="discover" onclick="switchTab('discover')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9"/>
+                <path d="M15.6 8.4l-2.1 5.1-5.1 2.1 2.1-5.1 5.1-2.1z"/>
+            </svg>
+            <span>发现</span>
+        </button>
+        <button class="tab active" data-tab="car" onclick="switchTab('car')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 16.5v2a1 1 0 0 1-1 1H3.5a1 1 0 0 1-1-1v-5.6a2 2 0 0 1 .13-.69l1.5-4A2 2 0 0 1 6.03 7h11.94a2 2 0 0 1 1.9 1.21l1.5 4a2 2 0 0 1 .13.69v5.6a1 1 0 0 1-1 1H19a1 1 0 0 1-1-1v-2"/>
+                <path d="M2.6 13.2h18.8"/>
+                <circle cx="6.6" cy="16.6" r="1.5"/>
+                <circle cx="17.4" cy="16.6" r="1.5"/>
+            </svg>
+            <span>爱车</span>
+        </button>
+        <button class="tab" data-tab="mine" onclick="switchTab('mine')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="8.2" r="4"/>
+                <path d="M4.2 20c0-3.4 3.5-6 7.8-6s7.8 2.6 7.8 6"/>
+            </svg>
+            <span>我的</span>
+        </button>
+    </nav>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+    var S = {
+        config: {},
+        vehicle: {},
+        weather: {},
+        system: {},
+        apps: [],
+        acc: false,
+        scanning: false,
+        mediaPlaying: false
+    };
+    var DEFAULT_USERNAME = '探索者';
+    var MAX_RANGE_KM = 15;
+    function $(id){ return document.getElementById(id); }
+    function api(url, options){
+        return fetch(url, options).then(function(r){
+            if(!r.ok) return null;
+            return r.json();
+        }).catch(function(e){
+            console.warn('[api] ' + url + ' 请求失败', e);
+            return null;
+        });
+    }
+    var toastTimer = null;
+    function toast(msg, isError){
+        var el = $('toast');
+        if(!el) return;
+        el.textContent = msg;
+        el.className = 'toast show' + (isError ? ' error' : '');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function(){ el.className = 'toast'; }, 2200);
+    }
+    function escapeHtml(str){
+        if(!str) return '';
+        return String(str).replace(/[&<>"]/g, function(m){
+            if(m === '&') return '&amp;';
+            if(m === '<') return '&lt;';
+            if(m === '>') return '&gt;';
+            if(m === '"') return '&quot;';
+            return m;
+        });
+    }
+    function switchTab(name){
+        var pages = document.querySelectorAll('.page');
+        for(var i = 0; i < pages.length; i++){
+            pages[i].classList.remove('active');
+        }
+        var target = $('page-' + name);
+        if(target) target.classList.add('active');
+        var tabs = document.querySelectorAll('.tab');
+        for(var j = 0; j < tabs.length; j++){
+            tabs[j].classList.toggle('active', tabs[j].dataset.tab === name);
+        }
+        var pagesEl = $('pages');
+        if(pagesEl) pagesEl.scrollTop = 0;
+        if(name === 'mine') loadMaintenanceMobile();
+    }
+    function updateDate(){
+        var now = new Date();
+        var wd = ['周日','周一','周二','周三','周四','周五','周六'][now.getDay()];
+        var el = $('discover-date');
+        if(el) el.textContent = wd + ' ' + (now.getMonth() + 1) + '月' + now.getDate() + '日';
+    }
+    function loadConfig(){
+        return api('/api/settings').then(function(cfg){
+            if(!cfg) return;
+            S.config = cfg;
+            var username = cfg.username || DEFAULT_USERNAME;
+            var vehicleName = username + '的 Lunaxy UGV';
+            var carNameEl = $('car-name');
+            if(carNameEl) carNameEl.textContent = vehicleName;
+            var pName = $('profile-name');
+            if(pName) pName.textContent = username;
+            var pVehicle = $('profile-vehicle');
+            if(pVehicle) pVehicle.textContent = vehicleName;
+            var cityEl = $('weather-city');
+            if(cityEl && cfg.weather_city) cityEl.textContent = cfg.weather_city;
+            var avatarEl = $('profile-avatar');
+            if(avatarEl){
+                var img = new Image();
+                img.onload = function(){
+                    avatarEl.innerHTML = '';
+                    avatarEl.appendChild(img);
+                };
+                img.onerror = function(){ };
+                img.src = '/api/static/ch/user_head.png';
+            }
+        });
+    }
+    function loadWeather(){
+        return api('/api/weather').then(function(w){
+            if(!w) return;
+            S.weather = w;
+            var parts = String(w.display_text || '').split(/\s+/).filter(Boolean);
+            var emoji = parts[0] || '\ue069';
+            var temp  = parts[1] || '--';
+            var rest  = parts.slice(2).join('  ') || '暂无更多信息';
+            var eEl = $('weather-emoji'); if(eEl) eEl.textContent = emoji;
+            var tEl = $('weather-temp');  if(tEl) tEl.textContent = temp;
+            var dEl = $('weather-desc');  if(dEl) dEl.textContent = rest;
+        });
+    }
+    function parseNum(str){
+        if(str === null || str === undefined) return 0;
+        var m = String(str).match(/-?\d+(\.\d+)?/);
+        return m ? parseFloat(m[0]) : 0;
+    }
+    var carVisualState = {
+        current: '',
+        driveOk: true,
+        reverseOk: true
+    };
+    function initCarMedia(){
+        var drive = $('car-video-drive');
+        var rev   = $('car-video-reverse');
+        var pairs = [['drive', drive], ['reverse', rev]];
+        for(var i = 0; i < pairs.length; i++){
+            (function(key, el){
+                if(!el) return;
+                el.addEventListener('error', function(){
+                    if(key === 'drive'){
+                        carVisualState.driveOk = false;
+                    } else {
+                        carVisualState.reverseOk = false;
+                    }
+                    carVisualState.current = '';
+                    var gear = (S.vehicle && S.vehicle.gear) ? S.vehicle.gear : 'P';
+                    updateCarVisual(gear);
+                }, true);
+                try { el.load(); } catch(e){}
+            })(pairs[i][0], pairs[i][1]);
+        }
+    }
+    function updateCarVisual(gear){
+        var img   = $('car-img');
+        var drive = $('car-video-drive');
+        var rev   = $('car-video-reverse');
+        if(!img || !drive || !rev) return;
+        var target = 'img';
+        if(gear === 'D' && carVisualState.driveOk){
+            target = 'drive';
+        } else if(gear === 'R' && carVisualState.reverseOk){
+            target = 'reverse';
+        }
+        if(target === carVisualState.current) return;
+        carVisualState.current = target;
+        var active = img;
+        if(target === 'drive'){
+            active = drive;
+        } else if(target === 'reverse'){
+            active = rev;
+        }
+        if(active === img){
+            img.style.display = 'block';
+        } else {
+            active.style.display = 'block';
+            try {
+                if(active.readyState === 0){
+                    active.load();
+                }
+                active.currentTime = 0;
+            } catch(e){}
+            if(target === 'drive'){
+                setCarVideoRateBySpeed();
+            }
+            var p = active.play();
+            if(p && typeof p.catch === 'function'){
+                p.catch(function(){ });
+            }
+        }
+        var all = [img, drive, rev];
+        for(var i = 0; i < all.length; i++){
+            var el = all[i];
+            if(el === active) continue;
+            if(el !== img){
+                try { el.pause(); } catch(e){}
+                try { el.currentTime = 0; } catch(e){}
+            }
+            el.style.display = 'none';
+        }
+    }
+    function setCarVideoRateBySpeed(){
+        var drive = $('car-video-drive');
+        if(!drive) return;
+        var gear = (S.vehicle && S.vehicle.gear) ? S.vehicle.gear : 'P';
+        if(gear !== 'D'){
+            if(Math.abs(drive.playbackRate - 1.0) > 0.01){
+                try { drive.playbackRate = 1.0; } catch(e){}
+            }
+            return;
+        }
+        var speedStr = S.vehicle ? S.vehicle.speed_x : '';
+        var speedKmh = 0;
+        if(speedStr){
+            var m = String(speedStr).match(/-?\d+(\.\d+)?/);
+            if(m) speedKmh = Math.abs(parseFloat(m[0]));
+        }
+        var rate = speedKmh * (12 / 120);
+        if(rate < 0.5)   rate = 0.5;
+        if(rate > 120)   rate = 120;
+        if(isNaN(rate) || !isFinite(rate)) rate = 1.0;
+        if(Math.abs(drive.playbackRate - rate) > 0.01){
+            try { drive.playbackRate = rate; } catch(e){}
+        }
+    }
+    var turnSignalSide = null;
+    var turnSignalTimer = null;
+    var TURN_SIGNAL_INTERVAL = 1000;
+    function playTurnSignalOnce(){
+        fetch('/api/control/turn-signal').catch(function(){ });
+    }
+    function startTurnSignalLoop(){
+        stopTurnSignalLoop();
+        playTurnSignalOnce();
+        turnSignalTimer = setInterval(playTurnSignalOnce, TURN_SIGNAL_INTERVAL);
+    }
+    function stopTurnSignalLoop(){
+        if(turnSignalTimer){
+            clearInterval(turnSignalTimer);
+            turnSignalTimer = null;
+        }
+    }
+    function updateTurnSignalButtons(){
+        var lb = $('btn-turn-left');
+        var rb = $('btn-turn-right');
+        if(lb) lb.classList.toggle('turn-active', turnSignalSide === 'left');
+        if(rb) rb.classList.toggle('turn-active', turnSignalSide === 'right');
+    }
+    function setTurnSignal(side){
+        if(side === null){
+            if(turnSignalSide === null) return;
+            turnSignalSide = null;
+            stopTurnSignalLoop();
+        } else if(turnSignalSide === side){
+            turnSignalSide = null;
+            stopTurnSignalLoop();
+        } else {
+            turnSignalSide = side;
+            startTurnSignalLoop();
+        }
+        updateTurnSignalButtons();
+    }
+    function loadVehicle(){
+        return api('/api/vehicle').then(function(d){
+            if(!d) return;
+            S.vehicle = d;
+            var battery = Math.round(d.battery !== undefined ? d.battery : 0);
+            if(isNaN(battery)) battery = 0;
+            var range   = (d.range !== undefined && d.range !== null) ? d.range : Math.round(MAX_RANGE_KM * battery / 100);
+            var speed   = Math.abs(parseNum(d.speed_x));
+            var gear    = d.gear || 'P';
+            var dir     = d.direction || 'neutral';
+            $('stat-range').innerHTML   = range + '<span class="unit">km</span>';
+            $('stat-speed').innerHTML   = speed.toFixed(1) + '<span class="unit">km/h</span>';
+            var pill = $('battery-pill');
+            pill.className = 'battery-pill' + (battery <= 15 ? ' critical' : (battery <= 30 ? ' low' : ''));
+            $('battery-bar-text').textContent = '\ue004 ' + battery + '%';
+            var fill = $('battery-fill');
+            fill.style.width = Math.max(0, Math.min(100, battery)) + '%';
+            fill.className = 'battery-fill' + (battery <= 15 ? ' critical' : (battery <= 30 ? ' low' : ''));
+            var badge = $('gear-badge');
+            badge.textContent = gear;
+            badge.className = 'gear-badge' + (gear === 'D' ? ' d' : (gear === 'R' ? ' r' : ''));
+            var statusText = '已驻车';
+            if(dir === 'left')       statusText = '左转中';
+            else if(dir === 'right') statusText = '右转中';
+            else if(gear === 'D')    statusText = '行驶中';
+            else if(gear === 'R')    statusText = '倒车中';
+            else if(gear === 'N')    statusText = '空挡';
+            else                     statusText = '已驻车';
+            $('car-status-text').textContent = statusText;
+            var dot = $('status-dot');
+            dot.style.background = (gear === 'P' ? '#8e8e93' : '#34c759');
+            updateCarVisual(gear);
+            setCarVideoRateBySpeed();
+            if(d.media){
+                updateMediaUI(d.media);
+            }
+        });
+    }
+    function updateMediaUI(media){
+        var title  = media.song   || '暂无歌曲';
+        var artist = media.artist || '未知歌手';
+        var playing = !!media.playing;
+        S.mediaPlaying = playing;
+        $('music-title').textContent = title;
+        $('music-artist').textContent = artist;
+        $('music-play').textContent = playing ? '\ue049' : '\ue04e';
+        var artEl = $('music-art');
+        if(media.album_art){
+            if(artEl.dataset.src !== media.album_art){
+                artEl.dataset.src = media.album_art;
+                artEl.innerHTML = '<img src="' + media.album_art +
+                    '" onerror="this.parentElement.innerHTML=\'\ue042\'">';
+            }
+        } else if(artEl.dataset.src){
+            artEl.dataset.src = '';
+            artEl.textContent = '\ue042';
+        }
+    }
+    function mediaToggle(){
+        var next = !S.mediaPlaying;
+        api('/api/media/play-pause', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ playing: next })
+        }).then(function(){
+            S.mediaPlaying = next;
+            loadVehicle();
+        });
+    }
+    function mediaNext(){ api('/api/media/next').then(function(){ loadVehicle(); }); }
+    function mediaPrev(){ api('/api/media/prev').then(function(){ loadVehicle(); }); }
+    function sendCmd(cmd){
+        var gear;
+        if(cmd === 'left' || cmd === 'right'){
+            gear = S.config.ugv_rotate_gear || 3;
+        } else {
+            gear = S.config.ugv_move_gear || 3;
+        }
+        var url = '/api/control/command?command=' + cmd + '&gear=' + gear;
+        var names = { up: '前进', down: '后退', left: '左转', right: '右转', stop: '停车' };
+        if(cmd === 'left'){
+            setTurnSignal('left');
+        } else if(cmd === 'right'){
+            setTurnSignal('right');
+        } else {
+            setTurnSignal(null);
+        }
+        toast('正在执行：' + (names[cmd] || cmd) + '…');
+        api(url).then(function(r){
+            if(r && r.status === 'success'){
+                toast(r.message || '操作成功');
+            } else if(r && r.message){
+                toast(r.message, true);
+            } else {
+                toast('指令发送失败', true);
+            }
+            setTimeout(loadVehicle, 400);
+        });
+    }
+    function sendHorn(){
+        toast('正在鸣笛…');
+        api('/api/control/horn').then(function(r){
+            if(r && r.status === 'success'){
+                toast(r.message || '鸣笛成功');
+            } else if(r && r.message){
+                toast(r.message, true);
+            } else {
+                toast('鸣笛失败', true);
+            }
+        });
+    }
+    function toggleAcc(){
+        var action = S.acc ? 'off' : 'on';
+        api('/api/control/acc?action=' + action).then(function(r){
+            if(r && r.status === 'success'){
+                S.acc = !S.acc;
+                $('acc-switch').classList.toggle('on', S.acc);
+                toast(r.message || (S.acc ? 'ACC 已开启' : 'ACC 已关闭'));
+            } else {
+                toast('操作失败，请检查车机连接', true);
+            }
+        });
+    }
+    var handbrakeOn = true;
+    function toggleHandbrake() {
+        var action = handbrakeOn ? 'release' : 'pull';
+        api('/api/control/handbrake?action=' + action).then(function(r){
+            if (r && r.status === 'success') {
+                handbrakeOn = !handbrakeOn;
+                $('handbrake-switch').classList.toggle('on', handbrakeOn);
+                toast(r.message || (handbrakeOn ? '手刹已拉起' : '手刹已释放'));
+                loadVehicle();
+            } else {
+                toast('操作失败', true);
+            }
+        });
+    }
+    function loadHandbrakeState() {
+        api('/api/handbrake').then(function(d){
+            if (d && d.handbrake !== undefined) {
+                handbrakeOn = d.handbrake;
+                $('handbrake-switch').classList.toggle('on', handbrakeOn);
+            }
+        });
+    }
+    function loadApps(){
+        return api('/api/apps').then(function(list){
+            if(!list || !list.length){
+                var grid = $('apps-grid');
+                if(grid) grid.innerHTML = '<div class="empty" style="grid-column:1/-1;">暂无应用</div>';
+                return;
+            }
+            S.apps = list;
+            renderApps(list);
+        });
+    }
+    function renderApps(list){
+        var grid = $('apps-grid');
+        if(!grid) return;
+        var html = '';
+        for(var i = 0; i < list.length; i++){
+            var app = list[i];
+            var iconName = app.icon || 'all';
+            html += '<button class="app-item" data-index="' + i + '" onclick="openApp(' + i + ')">' +
+                        '<span class="app-icon">' +
+                            '<img src="/api/icon/' + iconName + '.png" alt="' + escapeHtml(app.name) + '" ' +
+                                 'onerror="this.parentElement.classList.add(\'fail\');">' +
+                            '<span class="fallback">' + escapeHtml((app.name || '?').substring(0,1)) + '</span>' +
+                        '</span>' +
+                        '<span class="app-label">' + escapeHtml(app.name) + '</span>' +
+                    '</button>';
+        }
+        grid.innerHTML = html;
+    }
+    function openApp(idx){
+        var app = S.apps[idx];
+        if(!app) return;
+        if(app.action === 'player_extended'){
+            switchTab('car');
+            return;
+        }
+        if(app.action === 'os_desktop'){
+            window.open('/control', '_blank');
+            return;
+        }
+        if(app.url){
+            window.open(app.url, '_blank');
+            return;
+        }
+        toast('该应用暂不可用');
+    }
+    function scanNearby(){
+        if(S.scanning) return;
+        S.scanning = true;
+        var btn = $('scan-btn');
+        var list = $('nearby-list');
+        btn.disabled = true;
+        btn.textContent = '搜索中…';
+        list.innerHTML = '<div class="empty">正在搜索附近的车辆…</div>';
+        Promise.all([
+            api('/api/club/scan-wifi'),
+            api('/api/club/scan-bluetooth')
+        ]).then(function(res){
+            var wifiData = res[0];
+            var btData   = res[1];
+            var merged = mergeNearbyResults(wifiData, btData);
+            renderNearby(merged);
+        }).catch(function(e){
+            console.warn('附近车辆扫描失败', e);
+            list.innerHTML = '<div class="empty">搜索失败，请稍后重试</div>';
+        }).then(function(){
+            S.scanning = false;
+            btn.disabled = false;
+            btn.textContent = '重新搜索';
+        });
+    }
+    function mergeNearbyResults(wifiData, btData){
+        var brandMap = {};
+        var total = 0;
+        if(wifiData && wifiData.brand_details){
+            Object.keys(wifiData.brand_details).forEach(function(brand){
+                var d = wifiData.brand_details[brand] || {};
+                var count = d.wifi || 0;
+                if(count <= 0) return;
+                var sig  = (d.best_signal !== undefined && d.best_signal !== null) ? d.best_signal : -110;
+                var dist = (d.distance !== undefined && d.distance !== null) ? d.distance : null;
+                if(brandMap[brand]){
+                    brandMap[brand].wifi += count;
+                    brandMap[brand].total += count;
+                    if(sig > brandMap[brand].best_signal){
+                        brandMap[brand].best_signal = sig;
+                        brandMap[brand].distance = dist;
+                    }
+                } else {
+                    brandMap[brand] = {
+                        wifi: count, bt: 0, total: count,
+                        best_signal: sig, distance: dist
+                    };
+                }
+                total += count;
+            });
+        } else if(wifiData && wifiData.brands){
+            Object.keys(wifiData.brands).forEach(function(brand){
+                var count = wifiData.brands[brand] || 0;
+                if(count <= 0) return;
+                if(brandMap[brand]){
+                    brandMap[brand].wifi += count;
+                    brandMap[brand].total += count;
+                } else {
+                    brandMap[brand] = {
+                        wifi: count, bt: 0, total: count,
+                        best_signal: -110, distance: null
+                    };
+                }
+                total += count;
+            });
+        }
+        if(btData && btData.brand_details){
+            Object.keys(btData.brand_details).forEach(function(brand){
+                var d = btData.brand_details[brand] || {};
+                var count = d.bt || 0;
+                if(count <= 0) return;
+                var sig  = (d.best_signal !== undefined && d.best_signal !== null) ? d.best_signal : -110;
+                var dist = (d.distance !== undefined && d.distance !== null) ? d.distance : null;
+                if(brandMap[brand]){
+                    brandMap[brand].bt += count;
+                    brandMap[brand].total += count;
+                    if(sig > brandMap[brand].best_signal){
+                        brandMap[brand].best_signal = sig;
+                        brandMap[brand].distance = dist;
+                    }
+                } else {
+                    brandMap[brand] = {
+                        wifi: 0, bt: count, total: count,
+                        best_signal: sig, distance: dist
+                    };
+                }
+                total += count;
+            });
+        } else if(btData && btData.brands){
+            Object.keys(btData.brands).forEach(function(brand){
+                var count = btData.brands[brand] || 0;
+                if(count <= 0) return;
+                if(brandMap[brand]){
+                    brandMap[brand].bt += count;
+                    brandMap[brand].total += count;
+                } else {
+                    brandMap[brand] = {
+                        wifi: 0, bt: count, total: count,
+                        best_signal: -110, distance: null
+                    };
+                }
+                total += count;
+            });
+        }
+        var brands = Object.keys(brandMap).map(function(brand){
+            var d = brandMap[brand];
+            return {
+                brand: brand,
+                wifi: d.wifi,
+                bt: d.bt,
+                total: d.total,
+                best_signal: d.best_signal,
+                distance: d.distance
+            };
+        });
+        brands.sort(function(a, b){ return b.total - a.total; });
+        return { brands: brands, total: total };
+    }
+    function getDistanceText(distance){
+        if(distance === null || distance === undefined) return '--';
+        if(distance < 1) return '<1m';
+        if(distance < 20) return distance.toFixed(1) + 'm';
+        return '≥20m';
+    }
+    function getDistanceClass(distance){
+        if(distance === null || distance === undefined) return '';
+        if(distance < 7) return '';
+        if(distance < 13) return 'medium';
+        return 'far';
+    }
+    function renderNearby(data){
+        var list = $('nearby-list');
+        if(!data || !data.brands || data.brands.length === 0){
+            list.innerHTML = '<div class="empty">附近暂未发现车辆</div>';
+            return;
+        }
+        var html = '';
+        data.brands.forEach(function(item){
+            var srcEmojis = '';
+            if(item.wifi > 0) srcEmojis += '\ue07f';
+            if(item.bt > 0)   srcEmojis += '\ue084';
+            var detailParts = [];
+            if(item.wifi > 0) detailParts.push('\ue07f' + item.wifi);
+            if(item.bt > 0)   detailParts.push('\ue084' + item.bt);
+            var detailText = detailParts.join(' ');
+            var distText  = getDistanceText(item.distance);
+            var distClass = getDistanceClass(item.distance);
+            html += '<div class="nearby-item">' +
+                        '<div class="nearby-avatar">\ue00e</div>' +
+                        '<div class="nearby-info">' +
+                            '<div class="nearby-name">' +
+                                '<span class="name-text">' + escapeHtml(item.brand) + '</span>' +
+                                (srcEmojis ? '<span class="nearby-src">' + srcEmojis + '</span>' : '') +
+                                '<span class="nearby-dist ' + distClass + '">' + distText + '</span>' +
+                            '</div>' +
+                            '<div class="nearby-meta">' + item.total + ' 辆车' +
+                                (detailText ? ' · ' + detailText : '') +
+                            '</div>' +
+                        '</div>' +
+                        '<div class="nearby-dot"></div>' +
+                    '</div>';
+        });
+        list.innerHTML = html;
+    }
+    function loadSystem(){
+        return api('/api/system-status').then(function(d){
+            if(!d) return;
+            S.system = d;
+            var cpu = Math.round(d.cpu_percent || 0);
+            $('sys-cpu').textContent = cpu + '%';
+            $('sys-cpu').style.color = cpu > 85 ? '#ff3b30' : (cpu > 60 ? '#ff9500' : '#1d1d1f');
+            var temp = d.hardware_temp;
+            var tempEl = $('sys-temp');
+            if(temp !== undefined && temp !== null && temp !== '-' && temp !== ''){
+                tempEl.textContent = temp + '°C';
+                var tn = parseFloat(temp);
+                tempEl.style.color = tn > 80 ? '#ff3b30' : (tn > 65 ? '#ff9500' : '#1d1d1f');
+            } else {
+                tempEl.textContent = '--';
+            }
+            var pingLevel = function(ms){
+                if(ms === undefined || ms === null || ms < 0 || ms >= 999) return 0;
+                if(ms < 50) return 4;
+                if(ms <= 100) return 3;
+                if(ms <= 200) return 2;
+                return 1;
+            };
+            var pingColor = function(level){ return level === 4 ? '#34c759' : (level === 3 ? '#ff9500' : '#ff3b30'); };
+            var lan = d.lan_ping_ms;
+            var lanEl = $('sys-lan');
+            var lanLevel = pingLevel(lan);
+            $('sys-lan-icon').setAttribute('href', '/dist/assets/icons.svg#wifi-' + (lanLevel || 'off'));
+            lanEl.textContent = lanLevel ? lan + ' ms' : '无信号';
+            lanEl.style.color = pingColor(lanLevel);
+            var wan = d.wan_ping_ms;
+            var wanEl = $('sys-wan');
+            var wanLevel = pingLevel(wan);
+            $('sys-wan-icon').setAttribute('href', '/dist/assets/icons.svg#signal-' + (wanLevel || 'off'));
+            wanEl.textContent = wanLevel ? wan + ' ms' : '无信号';
+            wanEl.style.color = pingColor(wanLevel);
+        });
+    }
+    function loadStorage(){
+        api('/api/storage').then(function(d){
+            if(d && d.display){
+                $('sys-storage').textContent = d.display + ' (' + d.percent + '%)';
+            }
+        });
+        api('/api/system-info').then(function(d){
+            if(d && d.memory){
+                $('sys-memory').textContent = d.memory + ' (' + d.memory_percent + '%)';
+            }
+        });
+    }
+    async function loadMaintenanceMobile() {
+        try {
+            const res = await fetch('/api/maintenance/status');
+            const d = await res.json();
+            const lastEl = document.getElementById('maint-last');
+            const nextEl = document.getElementById('maint-next');
+            const daysEl = document.getElementById('maint-days');
+            if (lastEl) lastEl.textContent = d.last_date || '--';
+            if (nextEl) nextEl.textContent = d.next_date || '--';
+            if (daysEl) {
+                if (d.is_due) {
+                    daysEl.innerHTML = '<span style="color:#ff3b30;">\ue07d 已到期</span>';
+                } else {
+                    daysEl.innerHTML = '<span style="color:#007aff;">' + d.days_left + ' 天</span>';
+                }
+            }
+        } catch(e) { console.error(e); }
+    }
+    async function resetMaintMobile() {
+        if (!confirm('确认已完成本次保养吗？将重置保养倒计时。')) return;
+        try {
+            await fetch('/api/maintenance/reset', { method: 'POST' });
+            loadMaintenanceMobile();
+            toast('\ue013 已重置保养周期');
+        } catch(e) { toast('重置失败', true); }
+    }
+    function refreshAll(){
+        loadConfig();
+        loadVehicle();
+        loadWeather();
+        loadApps();
+        loadSystem();
+        loadStorage();
+        loadMaintenanceMobile();
+    }
+    document.addEventListener('DOMContentLoaded', function(){
+        updateDate();
+        initCarMedia();
+        updateTurnSignalButtons();
+        refreshAll();
+        loadHandbrakeState();
+        setInterval(loadVehicle, 3000);
+        setInterval(loadSystem, 5000);
+        setInterval(loadWeather, 600000);
+        setInterval(loadStorage, 120000);
+        setInterval(updateDate, 30000);
+        setInterval(loadMaintenanceMobile, 3600000);
+    });
+    document.addEventListener('visibilitychange', function(){
+        if(!document.hidden){
+            loadVehicle();
+            loadSystem();
+        }
+    });
+    window.addEventListener('pagehide', function(){
+        stopTurnSignalLoop();
+    });
+</script>
+</body>
+</html>

@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <link rel="icon" type="image/png" href="/api/static/icon/assistant.png"/>
+    <title>小月助手 - 弦月UGV</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;}
+        html,body{height:100%;}
+        body{background:linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);color:#ffffff;display:flex;height:100vh;overflow:hidden;}
+        .sidebar{width:280px;flex-shrink:0;background:rgba(30, 41, 59, 0.7);border-right:1px solid rgba(255,255,255,0.1);display:flex;flex-direction:column;padding:20px 14px 14px;overflow-y:auto;}
+        .sidebar::-webkit-scrollbar{width:6px;}
+        .sidebar::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.15);border-radius:3px;}
+        .sidebar-header{display:flex;align-items:center;gap:10px;margin-bottom:18px;padding:0 6px;}
+        .sidebar-logo{width:38px;height:38px;border-radius:50%;overflow:hidden;background:linear-gradient(135deg,#3b82f6,#1d4ed8);display:flex;align-items:center;justify-content:center;font-size:20px;color:#fff;flex-shrink:0;box-shadow:0 4px 12px rgba(59,130,246,0.35);}
+        .sidebar-logo img{width:100%;height:100%;object-fit:cover;}
+        .sidebar-title{font-size:17px;font-weight:600;color:#f1f5f9;line-height:1.2;}
+        .sidebar-section{font-size:12px;color:#94a3b8;margin:14px 6px 8px;letter-spacing:.3px;font-weight:500;}
+        .quick-list{display:flex;flex-direction:column;gap:6px;}
+        .quick-btn{width:100%;text-align:left;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.06);background:rgba(255,255,255,0.04);color:#e2e8f0;font-size:13px;line-height:1.4;cursor:pointer;transition:all .15s;font-family:inherit;display:flex;align-items:flex-start;gap:8px;}
+        .quick-btn:hover{background:rgba(59,130,246,0.15);border-color:rgba(96,165,250,0.35);color:#93c5fd;}
+        .quick-btn:active{transform:scale(0.98);}
+        .quick-icon{font-size:14px;flex-shrink:0;line-height:1.4;}
+        .main{flex:1;display:flex;flex-direction:column;min-width:0;position:relative;}
+        .top-bar{height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;background:rgba(30, 41, 59, 0.5);border-bottom:1px solid rgba(255,255,255,0.08);flex-shrink:0;}
+        .top-title{font-size:15px;font-weight:600;color:#f1f5f9;display:flex;align-items:center;gap:8px;}
+        .top-title .dot{width:8px;height:8px;border-radius:50%;background:#10b981;box-shadow:0 0 8px rgba(16,185,129,0.7);}
+        .top-btn{width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.08);color:#e2e8f0;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s;font-family:inherit;text-decoration:none;}
+        .top-btn:hover{background:rgba(255,255,255,0.18);color:#fff;}
+        .top-btn:active{transform:scale(0.94);}
+        .messages-area{flex:1;overflow-y:auto;overflow-x:hidden;padding:22px 28px;display:flex;flex-direction:column;gap:12px;scroll-behavior:smooth;}
+        .messages-area::-webkit-scrollbar{width:6px;}
+        .messages-area::-webkit-scrollbar-track{background:rgba(255,255,255,0.03);border-radius:3px;}
+        .messages-area::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.2);border-radius:3px;}
+        .messages-area::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,0.3);}
+        .message-wrapper{display:flex;align-items:flex-start;gap:10px;}
+        @keyframes fadeIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+        .message-wrapper.user-wrapper{flex-direction:row-reverse;}
+        .avatar{width:40px;height:40px;border-radius:50%;flex-shrink:0;overflow:hidden;border:2px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.05);display:flex;align-items:center;justify-content:center;font-size:18px;}
+        .avatar img{width:100%;height:100%;object-fit:cover;}
+        .avatar-placeholder{font-size:20px;opacity:0.6;}
+        .message-content{display:flex;flex-direction:column;max-width:72%;min-width:0;}
+        .message-wrapper.user-wrapper .message-content{align-items:flex-end;}
+        .message-sender{font-size:12px;opacity:0.6;margin-bottom:4px;padding:0 4px;}
+        .user-message, .bot-message{padding:12px 16px;border-radius:20px;font-size:15px;line-height:1.45;word-wrap:break-word;white-space:pre-wrap;position:relative;padding-right:38px;}
+        .user-message{background:linear-gradient(135deg, #3b82f6, #1d4ed8);color:#fff;border-bottom-right-radius:4px;padding-right:16px;}
+        .bot-message{background:rgba(255, 255, 255, 0.1);color:#f1f5f9;border-bottom-left-radius:4px;border:1px solid rgba(255,255,255,0.06);}
+        .voice-play-btn{position:absolute;right:8px;bottom:6px;width:22px;height:22px;border-radius:50%;border:none;background:rgba(255,255,255,0.15);color:#fff;font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;}
+        .voice-play-btn:hover{background:rgba(255,255,255,0.25);}
+        .thinking-dots{display:inline-block;animation:thinkingBlink 1.2s ease-in-out infinite;}
+        @keyframes thinkingBlink{0%,100%{opacity:0.4;}50%{opacity:1;}}
+        .input-area{padding:16px 22px;background:rgba(0, 0, 0, 0.2);border-top:1px solid rgba(255, 255, 255, 0.1);display:flex;gap:10px;align-items:center;flex-shrink:0;}
+        #user-input{flex:1;padding:12px 18px;background:rgba(255, 255, 255, 0.1);border:1px solid rgba(255, 255, 255, 0.2);border-radius:30px;color:#fff;font-size:15px;outline:none;transition:all 0.2s ease;height:40px;min-width:0;font-family:inherit;}
+        #user-input:focus{border-color:#3b82f6;background:rgba(255, 255, 255, 0.15);}
+        #user-input::placeholder{color:rgba(255, 255, 255, 0.5);}
+        #user-input:focus{box-shadow:0 0 0 3px rgba(59,130,246,0.16);}
+        .user-message,.bot-message{transition:box-shadow 0.3s ease,transform 0.25s ease;}
+        .bot-message:hover{box-shadow:0 6px 20px rgba(0,0,0,0.25);transform:translateY(-1px);}
+        .user-message:hover{box-shadow:0 6px 22px rgba(59,130,246,0.32);transform:translateY(-1px);}
+        .quick-btn{transition:transform 0.18s ease,background 0.2s ease,border-color 0.2s ease;}
+        .quick-btn:hover{transform:translateY(-1px);}
+        #send-btn{padding:0 24px;background:linear-gradient(135deg, #10b981, #059669);color:#fff;border:none;border-radius:30px;font-size:16px;font-weight:500;cursor:pointer;transition:all 0.2s ease;display:flex;align-items:center;gap:6px;height:40px;white-space:nowrap;font-family:inherit;}
+        #send-btn:hover{transform:scale(1.02);background:linear-gradient(135deg, #059669, #047857);}
+        #send-btn:active{transform:scale(0.98);}
+        #send-btn:disabled{opacity:0.6;cursor:not-allowed;transform:none;}
+        .icon-btn{width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.08);color:#fff;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .2s;padding:0;font-family:inherit;}
+        .icon-btn:hover{background:rgba(255,255,255,0.18);transform:scale(1.06);}
+        .icon-btn:active{transform:scale(0.94);}
+        .icon-btn.history{background:rgba(59,130,246,0.18);border-color:rgba(59,130,246,0.35);}
+        .icon-btn.history:hover{background:rgba(59,130,246,0.3);}
+        .icon-btn.interrupt{background:rgba(239,68,68,0.18);border-color:rgba(239,68,68,0.35);}
+        .icon-btn.interrupt:hover{background:rgba(239,68,68,0.3);}
+        .ai-warning{text-align:center;color:rgba(255,255,255,0.4);font-size:11.5px;padding:6px 20px 10px;background:rgba(0,0,0,0.2);flex-shrink:0;}
+        @media (max-width: 900px){
+            body{flex-direction:column;height:100dvh;}
+            .sidebar{width:100%;max-height:38vh;border-right:none;border-bottom:1px solid rgba(255,255,255,0.1);padding:12px 12px 10px;}
+            .sidebar-header{margin-bottom:10px;}
+            .sidebar-section{margin:10px 2px 6px;}
+            .quick-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;}
+            .quick-btn{padding:8px 10px;font-size:12.5px;}
+            .message-content{max-width:86%;}
+            .messages-area{padding:14px 16px;}
+            .top-bar{padding:0 14px;height:50px;}
+            .input-area{padding:10px 12px;gap:8px;}
+            #send-btn{padding:0 16px;font-size:14px;}
+            .icon-btn{width:34px;height:34px;font-size:15px;}
+        }
+    </style>
+    <link rel="stylesheet" href="/dist/css/icons.css">
+    <script src="/dist/js/icons.js"></script>
+</head>
+<body>
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-logo">
+                <img src="/api/static/icon/assistant.png" alt="logo" onerror="this.style.display='none';this.parentElement.textContent='\ue040'">
+            </div>
+            <div>
+                <div class="sidebar-title">小月助手</div>
+            </div>
+        </div>
+        <div class="sidebar-section"><svg class="icon"><use href="/dist/assets/icons.svg#bulb"></use></svg> 常用快捷提问</div>
+        <div class="quick-list" id="quickList"></div>
+    </aside>
+    <main class="main">
+        <div class="top-bar">
+            <div class="top-title"><span class="dot"></span>与 小月 对话</div>
+            <a href="javascript:window.close()" class="top-btn" title="返回"><svg class="icon"><use href="/dist/assets/icons.svg#back"></use></svg></a>
+        </div>
+        <div class="messages-area" id="chat-container"></div>
+        <div class="input-area">
+            <button id="clear-history-btn" class="icon-btn history" title="清空聊天记录"><svg class="icon"><use href="/dist/assets/icons.svg#plus"></use></svg></button>
+            <button id="interrupt-btn" class="icon-btn interrupt" title="打断播放"><svg class="icon ico-fill"><use href="/dist/assets/icons.svg#stop"></use></svg></button>
+            <input type="text" id="user-input" placeholder="输入你的问题...">
+            <button id="send-btn">发送 <svg class="icon"><use href="/dist/assets/icons.svg#arrow-right"></use></svg></button>
+        </div>
+        <div class="ai-warning">内容由AI生成，请仔细甄别</div>
+    </main>
+    <audio id="audio-player" preload="auto"></audio>
+    <script>
+        const audioPlayer = document.getElementById('audio-player');
+        const chatBox = document.getElementById('chat-container');
+        const botAvatarUrl = '/api/static/ch/asst_head.png';
+        const userAvatarUrl = '/api/static/ch/user_head.png';
+        const userName = '探索者';
+        const botName = '小月';
+        let currentVoiceBtn = null;
+        let lastSnapshot = '';
+        let pollTimer = null;
+        let pollSeq = 0;
+        let isSending = false;
+        let isStreaming = false;
+        const QUICK_QUESTIONS = [
+            { icon: '\ue042', text: '帮我播放下一首歌' },
+            { icon: '\ue062', text: '播放上一首歌' },
+            { icon: '\ue004', text: '现在电量还剩多少？' },
+            { icon: '\ue058', text: '当前剩余续航还能跑多远？' },
+            { icon: '\ue01f', text: '今天的天气怎么样？' },
+            { icon: '\ue044', text: '帮我讲讲最新的热搜新闻' },
+            { icon: '\ue05d', text: '帮我搜索一下今天的AI新闻' },
+            { icon: '\ue00e', text: '当前的车速和挡位是多少？' },
+            { icon: '\ue00d', text: '摄像头看到了什么？' },
+            { icon: '\ue053', text: '激光雷达最近障碍距离是多少？' },
+            { icon: '\ue05a', text: '现在北斗定位信息告诉我一下' },
+            { icon: '\ue06d', text: '现在硬件温度是多少？' },
+            { icon: '\ue07e', text: '当前的驾驶模式是什么？' },
+            { icon: '\ue00d', text: '帮我拍照' },
+            { icon: '\ue06f', text: 'AEB和FCW现在的开关状态如何？' }
+        ];
+        function renderQuickList() {
+            const list = document.getElementById('quickList');
+            if (!list) return;
+            list.innerHTML = '';
+            QUICK_QUESTIONS.forEach(q => {
+                const btn = document.createElement('button');
+                btn.className = 'quick-btn';
+                btn.type = 'button';
+                btn.innerHTML = `<span class="quick-icon">${q.icon}</span><span>${q.text}</span>`;
+                btn.addEventListener('click', () => quickAsk(q.text));
+                list.appendChild(btn);
+            });
+        }
+        function quickAsk(text) {
+            if (isSending) return;
+            const input = document.getElementById('user-input');
+            input.value = text;
+            sendMessage();
+        }
+        function isNearBottom(el, threshold) {
+            if (threshold === undefined) threshold = 120;
+            return (el.scrollHeight - el.scrollTop - el.clientHeight) < threshold;
+        }
+        function scrollToBottom(el) { el.scrollTop = el.scrollHeight; }
+        function createAvatarElement(type) {
+            const avatar = document.createElement('div');
+            avatar.className = 'avatar';
+            if (type === 'bot') {
+                avatar.innerHTML = `<img src="${botAvatarUrl}" alt="${botName}" onerror="this.style.display='none';this.parentElement.innerHTML='<span class=\\'avatar-placeholder\\'>\ue007</span>';">`;
+            } else {
+                avatar.innerHTML = `<img src="${userAvatarUrl}" alt="${userName}" onerror="this.style.display='none';this.parentElement.innerHTML='<span class=\\'avatar-placeholder\\'>\ue077</span>';">`;
+            }
+            return avatar;
+        }
+        function createVoiceBtn() {
+            const btn = document.createElement('button');
+            btn.className = 'voice-play-btn';
+            btn.textContent = '\ue04e';
+            btn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                if (audioPlayer.paused) {
+                    audioPlayer.play();
+                    btn.textContent = '\ue049';
+                    if (currentVoiceBtn && currentVoiceBtn !== btn) currentVoiceBtn.textContent = '\ue04e';
+                    currentVoiceBtn = btn;
+                } else {
+                    audioPlayer.pause();
+                    btn.textContent = '\ue04e';
+                    currentVoiceBtn = null;
+                }
+            });
+            return btn;
+        }
+        function buildMessageNode(sender, text, withVoice) {
+            const wrapper = document.createElement('div');
+            if (sender === 'user') {
+                wrapper.className = 'message-wrapper user-wrapper';
+                wrapper.appendChild(createAvatarElement('user'));
+                const content = document.createElement('div');
+                content.className = 'message-content';
+                const senderName = document.createElement('div');
+                senderName.className = 'message-sender';
+                senderName.textContent = userName;
+                content.appendChild(senderName);
+                const msgDiv = document.createElement('div');
+                msgDiv.className = 'user-message';
+                msgDiv.textContent = text;
+                content.appendChild(msgDiv);
+                wrapper.appendChild(content);
+            } else {
+                wrapper.className = 'message-wrapper bot-wrapper';
+                wrapper.appendChild(createAvatarElement('bot'));
+                const content = document.createElement('div');
+                content.className = 'message-content';
+                const senderName = document.createElement('div');
+                senderName.className = 'message-sender';
+                senderName.textContent = botName;
+                content.appendChild(senderName);
+                const msgDiv = document.createElement('div');
+                msgDiv.className = 'bot-message';
+                msgDiv.textContent = text;
+                if (withVoice) msgDiv.appendChild(createVoiceBtn());
+                content.appendChild(msgDiv);
+                wrapper.appendChild(content);
+            }
+            return wrapper;
+        }
+        function buildWelcomeNode() {
+            const wrapper = document.createElement('div');
+            wrapper.className = 'message-wrapper bot-wrapper';
+            wrapper.appendChild(createAvatarElement('bot'));
+            const content = document.createElement('div');
+            content.className = 'message-content';
+            const senderName = document.createElement('div');
+            senderName.className = 'message-sender';
+            senderName.textContent = botName;
+            content.appendChild(senderName);
+            const msgDiv = document.createElement('div');
+            msgDiv.className = 'bot-message';
+            msgDiv.textContent = '\ue016 欢迎使用小月助手，我是小月，有什么可以帮助您的吗？\n从左侧点选快捷提问，可以一键直达常用功能～';
+            content.appendChild(msgDiv);
+            wrapper.appendChild(content);
+            return wrapper;
+        }
+        function addMessage(sender, text, withVoice, autoScroll) {
+            if (withVoice === undefined) withVoice = false;
+            if (autoScroll === undefined) autoScroll = true;
+            const node = buildMessageNode(sender, text, withVoice);
+            chatBox.appendChild(node);
+            if (autoScroll) scrollToBottom(chatBox);
+            return node;
+        }
+        function addThinking() {
+            const wrapper = document.createElement('div');
+            wrapper.className = 'message-wrapper bot-wrapper';
+            wrapper.setAttribute('data-temp', '1');
+            wrapper.innerHTML = `
+                <div class="avatar">
+                    <img src="${botAvatarUrl}" alt="${botName}" onerror="this.style.display='none';this.parentElement.innerHTML='<span class=\\'avatar-placeholder\\'>\ue007</span>';">
+                </div>
+                <div class="message-content">
+                    <div class="message-sender">${botName}</div>
+                    <div class="bot-message"><span class="thinking-dots">思考中…</span></div>
+                </div>
+            `;
+            chatBox.appendChild(wrapper);
+            scrollToBottom(chatBox);
+            return wrapper;
+        }
+        function addStreamingBot() {
+            const wrapper = document.createElement('div');
+            wrapper.className = 'message-wrapper bot-wrapper';
+            wrapper.setAttribute('data-temp', '1');
+            wrapper.innerHTML = `
+                <div class="avatar">
+                    <img src="${botAvatarUrl}" alt="${botName}" onerror="this.style.display='none';this.parentElement.innerHTML='<span class=\\'avatar-placeholder\\'>\ue007</span>';">
+                </div>
+                <div class="message-content">
+                    <div class="message-sender">${botName}</div>
+                    <div class="bot-message"><span class="thinking-dots">思考中…</span></div>
+                </div>
+            `;
+            chatBox.appendChild(wrapper);
+            scrollToBottom(chatBox);
+            const msgDiv = wrapper.querySelector('.bot-message');
+            let started = false;
+            return {
+                append(text) {
+                    if (!started) { msgDiv.textContent = ''; started = true; }
+                    msgDiv.textContent += text;
+                    scrollToBottom(chatBox);
+                },
+                finish() { return msgDiv.textContent; }
+            };
+        }
+        function removeTempNodes() {
+            chatBox.querySelectorAll('[data-temp="1"]').forEach(n => n.remove());
+        }
+        function renderHistory(history) {
+            const nearBottom = isNearBottom(chatBox);
+            const prevScrollTop = chatBox.scrollTop;
+            chatBox.innerHTML = '';
+            const frag = document.createDocumentFragment();
+            if (history.length === 0) {
+                frag.appendChild(buildWelcomeNode());
+            } else {
+                history.forEach((item, idx) => {
+                    const isAssistant = item.role === 'assistant';
+                    const isLatestAssistant = isAssistant && idx === history.length - 1;
+                    const node = buildMessageNode(
+                        isAssistant ? 'bot' : 'user',
+                        item.content || '',
+                        isLatestAssistant
+                    );
+                    frag.appendChild(node);
+                });
+            }
+            chatBox.appendChild(frag);
+            if (nearBottom) scrollToBottom(chatBox);
+            else chatBox.scrollTop = prevScrollTop;
+        }
+        async function pollHistory(force) {
+            const mySeq = ++pollSeq;
+            try {
+                const r = await fetch('/api/chat/history', { cache: 'no-store' });
+                const d = await r.json();
+                if (mySeq !== pollSeq) return;
+                const history = d.history || [];
+                const snapshot = JSON.stringify(history);
+                if (!force && snapshot === lastSnapshot) return;
+                lastSnapshot = snapshot;
+                renderHistory(history);
+            } catch (e) { console.warn('轮询历史失败:', e); }
+        }
+        function startPolling() {
+            if (pollTimer) return;
+            pollTimer = setInterval(() => {
+                if (!document.hidden && !isStreaming) pollHistory(false);
+            }, 1000);
+        }
+        async function sendMessage() {
+            if (isSending) return;
+            const input = document.getElementById('user-input');
+            const message = input.value.trim();
+            if (!message) return;
+            isSending = true;
+            isStreaming = true;
+            document.getElementById('send-btn').disabled = true;
+            input.value = '';
+            addMessage('user', message, false, true);
+            const streamBubble = addStreamingBot();
+            try {
+                const response = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message })
+                });
+                if (!response.ok) throw new Error('服务器响应错误');
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder('utf-8');
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+                    const chunk = decoder.decode(value, { stream: true });
+                    if (chunk) streamBubble.append(chunk);
+                }
+                const tail = decoder.decode();
+                if (tail) streamBubble.append(tail);
+                isStreaming = false;
+                removeTempNodes();
+                await pollHistory(true);
+                audioPlayer.src = '/data/cache/cache_voice?' + new Date().getTime();
+                audioPlayer.load();
+                audioPlayer.play().then(() => {
+                    const lastBtn = chatBox.querySelector('.message-wrapper:last-child .voice-play-btn');
+                    if (lastBtn) {
+                        lastBtn.textContent = '\ue049';
+                        currentVoiceBtn = lastBtn;
+                    }
+                }).catch(e => { console.log('自动播放被阻止:', e); });
+            } catch (error) {
+                console.error('请求失败:', error);
+                isStreaming = false;
+                removeTempNodes();
+                await pollHistory(true);
+                if (!lastSnapshot.includes(JSON.stringify(message))) {
+                    addMessage('bot', '服务拥挤，请稍后重试 \ue02f', false, true);
+                }
+            } finally {
+                isSending = false;
+                isStreaming = false;
+                document.getElementById('send-btn').disabled = false;
+                input.focus();
+            }
+        }
+        document.getElementById('clear-history-btn').addEventListener('click', async function() {
+            if (!confirm('确定要清空所有聊天记录吗？\n该操作不可恢复。')) return;
+            try {
+                const r = await fetch('/api/chat/clear-history', { method: 'POST' });
+                const d = await r.json();
+                if (d.status === 'success') {
+                    lastSnapshot = '';
+                    audioPlayer.pause();
+                    currentVoiceBtn = null;
+                    await pollHistory(true);
+                    alert(d.message || '聊天记录已清空');
+                } else alert(d.message || '清空失败');
+            } catch (e) { alert('网络错误，清空失败'); }
+        });
+        document.getElementById('interrupt-btn').addEventListener('click', async function() {
+            try {
+                const r = await fetch('/api/chat/interrupt', { method: 'POST' });
+                const d = await r.json();
+                if (d.status === 'success') {
+                    audioPlayer.pause();
+                    if (currentVoiceBtn) { currentVoiceBtn.textContent = '\ue04e'; currentVoiceBtn = null; }
+                }
+            } catch(e) { console.error(e); }
+        });
+        audioPlayer.addEventListener('ended', function() {
+            if (currentVoiceBtn) {
+                currentVoiceBtn.textContent = '\ue04e';
+                currentVoiceBtn = null;
+            }
+        });
+        document.getElementById('send-btn').addEventListener('click', sendMessage);
+        document.getElementById('user-input').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') sendMessage();
+        });
+        document.addEventListener('DOMContentLoaded', function() {
+            renderQuickList();
+            pollHistory(true);
+            startPolling();
+        });
+        document.addEventListener('visibilitychange', function() {
+            if (!document.hidden && !isStreaming) pollHistory(false);
+        });
+    </script>
+</body>
+</html>

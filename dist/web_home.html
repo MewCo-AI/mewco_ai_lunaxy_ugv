@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" href="/api/static/logo.png"/>
+    <title>弦月UGV</title>
+<link rel="stylesheet" href="/dist/css/web_home.css">
+    <link rel="stylesheet" href="/dist/css/icons.css">
+    <script src="/dist/js/icons.js"></script>
+</head>
+<body>
+    <div class="boot-splash" id="bootSplash">
+        <div class="boot-splash-center">
+            <div class="boot-splash-title">Lunaxy AI Space</div>
+            <div class="boot-splash-subtitle">枫云弦月AI座舱空间</div>
+        </div>
+        <div class="boot-splash-bottom">
+            <div class="boot-splash-os">MewCo OS 4.5</div>
+            <div class="boot-splash-progress">
+                <div class="boot-splash-progress-fill"></div>
+            </div>
+        </div>
+    </div>
+    <audio id="audio-player" preload="auto"></audio>
+    <div class="voice-bubble" id="voice-bubble">
+        <span class="voice-bubble-emoji" id="voice-bubble-emoji"></span>
+        <span class="voice-bubble-text"></span>
+    </div>
+    <div class="lockscreen" id="lockscreen">
+        <div class="lockscreen-wallpaper" id="lockscreen-wallpaper"></div>
+        <div class="lockscreen-overlay"></div>
+        <div class="lockscreen-datetime">
+            <div class="lockscreen-time" id="lockscreen-time">08:16</div>
+            <div class="lockscreen-date" id="lockscreen-date">周日 6/28</div>
+        </div>
+    </div>
+    <div class="main-interface" id="mainInterface">
+        <div class="container">
+            <div class="status-bar">
+                <div class="status-left">
+                    <div class="status-item avatar" id="user-avatar-btn" title="用户菜单">
+                        <img src="/api/static/ch/user_head.png" class="avatar-img" alt="头像" onerror="this.style.display='none'">
+                    </div>
+                    <div class="status-item battery-info">
+                        <div class="battery-text">
+                            <span id="range-status">-km</span><span>预计</span>
+                        </div>
+                        <div class="battery-bar-container">
+                            <div class="battery-bar-fill" id="battery-level-bar" style="width:0%"></div>
+                        </div>
+                    </div>
+                    <span><svg class="icon"><use href="/dist/assets/icons.svg#battery"></use></svg><span id="battery-percent">0%</span></span>
+                    <div class="status-item"><span id="cpu-info"><svg class="icon"><use href="/dist/assets/icons.svg#cpu"></use></svg> 0%</span></div>
+                    <div class="status-item"><span id="temp-info"><svg class="icon"><use href="/dist/assets/icons.svg#thermometer"></use></svg> -℃</span></div>
+                </div>
+                <div class="status-center">
+                    <div class="status-item"><span id="current-time">00:00</span></div>
+                </div>
+                <div class="status-right">
+                    <div class="status-item"><span id="weather-info">...</span></div>
+                    <div class="status-item"><span id="lan-ping-info"><svg class="icon"><use href="/dist/assets/icons.svg#wifi-off"></use></svg></span></div>
+                    <div class="status-item"><span id="wan-ping-info"><svg class="icon"><use href="/dist/assets/icons.svg#signal-off"></use></svg></span></div>
+                </div>
+            </div>
+            <div class="main-content" id="main-content">
+                <div class="card car-control-card" data-card="vehicle" draggable="true">
+                    <div class="card-header">
+                        <span><svg class="icon"><use href="/dist/assets/icons.svg#car"></use></svg> 车辆状态</span>
+                        <span class="drag-handle">⠿</span>
+                    </div>
+                    <div class="car-model" id="car-model-container">
+                        <div class="gear-float" id="gear-float">
+                            <span class="gear-badge" id="gear-badge">P</span>
+                        </div>
+                        <img id="car-static-img" src="/api/static/car_park_neutral.jpg" class="car-svg" style="width:100%; max-width:100%; height:auto; object-fit:contain; display:none;" alt="汽车模型">
+                        <video id="car-drive-video" class="car-video" style="width:100%; max-width:100%; height:auto; object-fit:contain; display:none;" loop muted preload="none">
+                            <source src="/api/static/car_drive.mp4" type="video/mp4">
+                        </video>
+                        <video id="car-reverse-video" class="car-video" style="width:100%; max-width:100%; height:auto; object-fit:contain; display:none;" loop muted preload="none">
+                            <source src="/api/static/car_reverse.mp4" type="video/mp4">
+                        </video>
+                        <video id="car-left-video" class="car-video" style="width:100%; max-width:100%; height:auto; object-fit:contain; display:none;" loop muted preload="none">
+                            <source src="/api/static/car_left.mp4" type="video/mp4">
+                        </video>
+                        <video id="car-right-video" class="car-video" style="width:100%; max-width:100%; height:auto; object-fit:contain; display:none;" loop muted preload="none">
+                            <source src="/api/static/car_right.mp4" type="video/mp4">
+                        </video>
+                        <div class="speed-overlay" id="speed-overlay">
+                            <div class="speed-value" id="speed-x">0</div>
+                            <div class="speed-label">速度</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card radar-card" data-card="radar" draggable="true">
+                    <div class="card-header">
+                        <span><svg class="icon"><use href="/dist/assets/icons.svg#radar"></use></svg> 行车雷达</span>
+                        <span class="drag-handle">⠿</span>
+                    </div>
+                    <div class="radar-container">
+                        <canvas id="main-radar"></canvas>
+                    </div>
+                    <div class="radar-stats">
+                        <div class="radar-total" id="radar-total"><svg class="icon"><use href="/dist/assets/icons.svg#target"></use></svg> 发现目标: 0 个</div>
+                        <div class="radar-detail" id="radar-detail">等待数据...</div>
+                    </div>
+                </div>
+                <div class="card music-card" id="music-card" data-card="music" draggable="true">
+                    <div class="card-header">
+                        <span><svg class="icon"><use href="/dist/assets/icons.svg#music"></use></svg> 音乐</span>
+                        <span class="drag-handle">⠿</span>
+                    </div>
+                    <div class="music-head">
+                        <div class="album-art" id="album-art"><svg class="icon"><use href="/dist/assets/icons.svg#music"></use></svg></div>
+                        <div class="song-info">
+                            <div class="song-title" id="song-title">未知歌曲</div>
+                            <div class="song-artist" id="song-artist">未知歌手</div>
+                        </div>
+                    </div>
+                    <div class="lyrics" id="music-lyrics">
+                        <div class="lyrics-line lyrics-prev" id="lyrics-prev"></div>
+                        <div class="lyrics-line lyrics-current" id="lyrics-current">暂无歌词</div>
+                        <div class="lyrics-line lyrics-next" id="lyrics-next"></div>
+                    </div>
+                    <div class="progress-container">
+                        <div class="progress-bar" id="progress-bar"><div class="progress" id="progress"></div></div>
+                        <div class="time-info"><span id="current-time-music">0:00</span><span id="total-time">0:00</span></div>
+                    </div>
+                    <div class="controls">
+                        <button class="control-btn" id="prev-btn"><svg class="icon ico-fill"><use href="/dist/assets/icons.svg#skip-back"></use></svg></button>
+                        <button class="control-btn play-btn" id="play-btn"><svg class="icon ico-fill"><use href="/dist/assets/icons.svg#pause"></use></svg></button>
+                        <button class="control-btn" id="next-btn"><svg class="icon ico-fill"><use href="/dist/assets/icons.svg#skip-forward"></use></svg></button>
+                    </div>
+                    <div class="music-extra-controls">
+                        <button class="control-btn" id="loop-mode-btn"><svg class="icon"><use href="/dist/assets/icons.svg#repeat"></use></svg></button>
+                        <button class="control-btn" id="show-playlist-btn"><svg class="icon"><use href="/dist/assets/icons.svg#clipboard"></use></svg></button>
+                    </div>
+                </div>
+            </div>
+            <div class="dock-bar">
+                <div class="dock-left"><div class="home-btn" id="home-btn"><svg class="icon"><use href="/dist/assets/icons.svg#home"></use></svg></div></div>
+                <div class="dock-center" id="dock-apps"></div>
+                <div class="dock-right">
+                    <div class="volume-control">
+                        <span><svg class="icon"><use href="/dist/assets/icons.svg#volume"></use></svg></span>
+                        <div class="volume-slider" id="volume-slider"><div class="volume-level" id="volume-level"></div></div>
+                    </div>
+                </div>
+            </div>
+            <div class="avatar-dropdown" id="avatarDropdown">
+                <button class="avatar-dropdown-item" onclick="openDebugLog()"><svg class="icon"><use href="/dist/assets/icons.svg#clipboard"></use></svg> 调试日志</button>
+            </div>
+        </div>
+    </div>
+    <div class="overlay" id="overlay"></div>
+    <div class="playlist-modal" id="playlist-modal">
+        <div class="playlist-header"><span>播放列表</span><button class="close-btn" id="close-playlist"><svg class="icon"><use href="/dist/assets/icons.svg#close"></use></svg></button></div>
+        <div id="playlist-container"></div>
+    </div>
+    <div class="player-extended" id="player-extended">
+        <button class="player-extended-close" id="close-player-extended">收起 <svg class="icon"><use href="/dist/assets/icons.svg#chevron-up"></use></svg></button>
+        <div class="player-extended-content">
+            <div class="player-extended-cover" id="extended-cover"><svg class="icon"><use href="/dist/assets/icons.svg#music"></use></svg></div>
+            <div class="player-extended-info">
+                <div class="player-extended-title" id="extended-title">未知歌曲</div>
+                <div class="player-extended-artist" id="extended-artist">未知歌手</div>
+                <div class="player-extended-controls">
+                    <button class="player-extended-btn" id="extended-prev"><svg class="icon ico-fill"><use href="/dist/assets/icons.svg#skip-back"></use></svg></button>
+                    <button class="player-extended-btn player-extended-play" id="extended-play"><svg class="icon ico-fill"><use href="/dist/assets/icons.svg#pause"></use></svg></button>
+                    <button class="player-extended-btn" id="extended-next"><svg class="icon ico-fill"><use href="/dist/assets/icons.svg#skip-forward"></use></svg></button>
+                    <button class="player-extended-btn" id="extended-loop-mode-btn" style="width:50px;height:50px;font-size:25px;"><svg class="icon"><use href="/dist/assets/icons.svg#repeat"></use></svg></button>
+                </div>
+                <div class="progress-bar" style="width:100%;" id="extended-progress-bar"><div class="progress" id="extended-progress"></div></div>
+                <div class="time-info"><span id="extended-current-time">0:00</span><span id="extended-total-time">0:00</span></div>
+                <div class="volume-control" style="margin-top:20px;">
+                    <span><svg class="icon"><use href="/dist/assets/icons.svg#volume"></use></svg></span>
+                    <div class="volume-slider" style="width:200px;" id="extended-volume-slider"><div class="volume-level" id="extended-volume-level"></div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="os-desktop" id="osDesktop">
+        <div class="os-desktop-header">
+            <div class="os-desktop-title">Lunaxy UGV</div>
+            <button class="os-desktop-close" id="closeDesktopBtn"><svg class="icon"><use href="/dist/assets/icons.svg#arrow-left"></use></svg></button>
+        </div>
+        <div class="os-desktop-grid" id="osDesktopGrid"></div>
+    </div>
+    <div class="mobile-prompt-overlay" id="mobile-prompt">
+        <div class="mobile-prompt-box">
+            <div class="mobile-prompt-icon"><svg class="icon"><use href="/dist/assets/icons.svg#mobile"></use></svg><svg class="icon"><use href="/dist/assets/icons.svg#arrow-left-right"></use></svg><svg class="icon"><use href="/dist/assets/icons.svg#car"></use></svg></div>
+            <div class="mobile-prompt-title">手机连接车机成功！</div>
+            <div class="mobile-prompt-desc">推荐前往弦月小车APP</div>
+            <div class="mobile-prompt-actions">
+                <button class="mobile-prompt-btn cancel" id="mobile-prompt-cancel">取消</button>
+                <button class="mobile-prompt-btn confirm" id="mobile-prompt-confirm">确定</button>
+            </div>
+        </div>
+    </div>
+    <div class="welcome-overlay" id="welcome-overlay">
+        <div class="welcome-box">
+            <div class="welcome-icon"><svg class="icon"><use href="/dist/assets/icons.svg#bot"></use></svg></div>
+            <div class="welcome-title">欢迎使用弦月UGV</div>
+            <div class="welcome-desc">如需使用AI大模型功能，请前往 车机设置 → AI大模型 → 填写大模型秘钥(API Key)</div>
+            <div class="welcome-actions">
+                <button class="welcome-btn cancel" id="welcome-no-more">不再提示</button>
+                <button class="welcome-btn confirm" id="welcome-go">立即前往</button>
+            </div>
+        </div>
+    </div>
+<script src="/dist/js/web_home.js"></script>
+</body>
+</html>

@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <link rel="icon" type="image/png" href="/api/icon/app_store.png"/>
+    <title>应用商店 - 弦月UGV</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;}
+        body{background:linear-gradient(135deg,#0f172a 0%,#1e293b 50%,#0f172a 100%);color:#ffffff;min-height:100vh;padding:20px;}
+        .container{max-width:1200px;margin:0 auto;}
+        h1{text-align:center;font-size:24px;margin-bottom:18px;display:flex;align-items:center;justify-content:center;gap:10px;}
+        .logo{width:32px;height:32px;background:linear-gradient(135deg,#3b82f6,#1d4ed8);border-radius:50%;display:flex;align-items:center;justify-content:center;overflow:hidden;}
+        .logo img{width:30px;height:30px;object-fit:cover;}
+        .tabs{display:flex;gap:6px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);padding:5px;border-radius:16px;max-width:440px;margin:0 auto 22px;}
+        .tab{flex:1;padding:10px 16px;border:none;border-radius:12px;background:transparent;color:#94a3b8;font-size:14.5px;font-weight:600;cursor:pointer;transition:all .22s;font-family:inherit;white-space:nowrap;}
+        .tab:hover{color:#e2e8f0;}
+        .tab.active{background:linear-gradient(135deg,#3b82f6,#1d4ed8);color:#fff;box-shadow:0 6px 18px rgba(59,130,246,0.35);}
+        .tab-panel{display:none;}
+        .tab-panel.active{display:block;}
+                .panel{background:rgba(30,41,59,0.7);border:1px solid rgba(255,255,255,0.1);border-radius:20px;padding:20px;display:flex;flex-direction:column;box-shadow:0 14px 40px rgba(0,0,0,0.26);transition:border-color 0.3s ease;}
+        .panel:hover{border-color:rgba(96,165,250,0.22);}
+        .panel-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,0.08);}
+        .panel-title{font-size:18px;font-weight:600;display:flex;align-items:center;gap:9px;}
+        .panel-badge{font-size:12px;background:rgba(59,130,246,0.2);color:#60a5fa;padding:3px 12px;border-radius:20px;font-weight:600;transition:background 0.3s ease,color 0.3s ease;}
+        .category{margin-bottom:24px;}
+        .category:last-child{margin-bottom:4px;}
+        .category-head{display:flex;align-items:center;gap:10px;margin-bottom:12px;}
+        .category-name{font-size:15.5px;font-weight:600;color:#e2e8f0;display:flex;align-items:center;gap:9px;}
+        .category-name::before{content:'';width:4px;height:16px;border-radius:2px;background:linear-gradient(180deg,#60a5fa,#3b82f6);}
+        .category-count{font-size:11.5px;color:#60a5fa;background:rgba(59,130,246,0.15);padding:2px 9px;border-radius:10px;font-weight:600;}
+        .app-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));gap:12px;}
+        .app-card{display:flex;align-items:center;gap:14px;padding:12px 14px;background:rgba(255,255,255,0.04);border-radius:14px;transition:all 0.2s;border:1px solid transparent;min-width:0;}
+        .app-card:hover{background:rgba(255,255,255,0.08);border-color:rgba(96,165,250,0.3);transform:translateY(-2px);box-shadow:0 10px 24px rgba(0,0,0,0.26);}
+                .app-icon{width:54px;height:54px;border-radius:14px;background:linear-gradient(135deg,#3b82f6,#1d4ed8);display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;font-size:22px;box-shadow:0 4px 12px rgba(0,0,0,0.22);transition:transform 0.3s cubic-bezier(0.22,0.61,0.36,1),box-shadow 0.3s ease;}
+        .app-card:hover .app-icon{transform:scale(1.06) rotate(-2deg);box-shadow:0 8px 20px rgba(59,130,246,0.35);}
+        .app-icon img{width:100%;height:100%;object-fit:cover;}
+        .app-info{flex:1;min-width:0;}
+        .app-name{font-size:15px;font-weight:600;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+        .app-desc{font-size:12.5px;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+        .app-actions{flex-shrink:0;display:flex;gap:6px;align-items:center;}
+        .btn{padding:7px 18px;border-radius:20px;border:none;font-size:13px;font-weight:600;cursor:pointer;transition:all 0.2s;font-family:inherit;white-space:nowrap;}
+        .btn:hover{transform:scale(1.04);}
+        .btn:active{transform:scale(0.96);}
+        .btn:disabled{opacity:0.6;cursor:not-allowed;transform:none;}
+        .btn-install{background:linear-gradient(135deg,#10b981,#059669);color:#fff;box-shadow:0 4px 12px rgba(16,185,129,0.3);}
+        .btn-install:hover{box-shadow:0 8px 20px rgba(16,185,129,0.42);}
+        .btn-uninstall{background:rgba(239,68,68,0.15);color:#f87171;border:1px solid rgba(239,68,68,0.3);}
+        .btn-uninstall:hover{background:rgba(239,68,68,0.25);box-shadow:0 6px 16px rgba(239,68,68,0.22);}
+        .btn-installed{background:rgba(96,165,250,0.12);color:#60a5fa;border:1px solid rgba(96,165,250,0.25);cursor:default;padding:7px 14px;}
+        .btn-installed:hover{transform:none;}
+        .btn-preinstalled{background:rgba(148,163,184,0.15);color:#94a3b8;border:1px solid rgba(148,163,184,0.25);cursor:default;padding:7px 14px;}
+        .btn-preinstalled:hover{transform:none;}
+        .app-list{display:flex;flex-direction:column;gap:10px;max-height:600px;overflow-y:auto;padding-right:4px;}
+        .app-list::-webkit-scrollbar{width:4px;}
+        .app-list::-webkit-scrollbar-track{background:rgba(255,255,255,0.05);border-radius:2px;}
+        .app-list::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.2);border-radius:2px;}
+        .app-list::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,0.35);}
+        .empty{text-align:center;color:#64748b;padding:48px 10px;font-size:14px;}
+        .toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%) translateY(12px);background:rgba(16,185,129,0.95);color:#fff;padding:12px 24px;border-radius:12px;font-size:14px;z-index:9999;opacity:0;transition:all .28s ease;pointer-events:none;max-width:80%;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,0.35);}
+        .toast.error{background:rgba(239,68,68,0.95);}
+        .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+        .back-btn{position:fixed;top:20px;right:20px;font-size:28px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);border-radius:50%;width:48px;height:48px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .2s;color:#fff;text-decoration:none;z-index:1000;}
+        .back-btn:hover{background:rgba(255,255,255,0.2);transform:scale(1.05);}
+        @media (max-width:800px){
+            body{padding:15px;}
+            .tabs{max-width:100%;}
+            .panel{padding:16px;}
+            .back-btn{top:12px;right:12px;width:40px;height:40px;font-size:22px;}
+            .app-icon{width:48px;height:48px;border-radius:12px;}
+        }
+    </style>
+    <link rel="stylesheet" href="/dist/css/icons.css">
+    <script src="/dist/js/icons.js"></script>
+</head>
+<body>
+<a href="javascript:window.close()" class="back-btn" title="返回"><svg class="icon"><use href="/dist/assets/icons.svg#back"></use></svg></a>
+<div class="container">
+    <h1>
+        <span class="logo">
+            <img src="/api/icon/app_store.png" alt="商店" onerror="this.style.display='none';this.parentElement.textContent='\ue010'">
+        </span>应用商店
+    </h1>
+    <div class="tabs">
+        <button class="tab active" type="button" data-tab="recommend"><svg class="icon"><use href="/dist/assets/icons.svg#cart"></use></svg> 推荐</button>
+        <button class="tab" type="button" data-tab="manage"><svg class="icon"><use href="/dist/assets/icons.svg#folders"></use></svg> 应用管理</button>
+    </div>
+    <div class="tab-panel active" id="panel-recommend">
+        <div class="panel">
+            <div class="panel-header">
+                <span class="panel-title"><svg class="icon"><use href="/dist/assets/icons.svg#cart"></use></svg> 应用市场</span>
+                <span class="panel-badge" id="marketBadge">0 个应用</span>
+            </div>
+            <div id="recommendContent">
+                <div class="empty">加载中…</div>
+            </div>
+        </div>
+    </div>
+    <div class="tab-panel" id="panel-manage">
+        <div class="panel">
+            <div class="panel-header">
+                <span class="panel-title"><svg class="icon"><use href="/dist/assets/icons.svg#check-circle"></use></svg> 已安装</span>
+                <span class="panel-badge" id="installedBadge">0 个应用</span>
+            </div>
+            <div class="app-list" id="installedList">
+                <div class="empty">加载中…</div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+(function () {
+    'use strict';
+    var state = {
+        market: [],
+        installed: []
+    };
+    function showToast(msg, isError) {
+        var el = document.getElementById('toast');
+        el.textContent = msg;
+        el.className = 'toast show' + (isError ? ' error' : '');
+        clearTimeout(el._t);
+        el._t = setTimeout(function () { el.className = 'toast'; }, 2400);
+    }
+    function escapeHtml(s) {
+        if (s === null || s === undefined) return '';
+        return String(s).replace(/[&<>"']/g, function (m) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
+        });
+    }
+    function iconHTML(app) {
+        return '<div class="app-icon">' +
+                   '<img src="/api/icon/' + escapeHtml(app.icon) + '.png" alt="" ' +
+                   'onerror="this.style.display=\'none\';this.parentElement.textContent=\'\ue046\';">' +
+               '</div>';
+    }
+    function renderRecommend() {
+        var container = document.getElementById('recommendContent');
+        var installedMap = {};
+        state.installed.forEach(function (app) { installedMap[app.id] = true; });
+        if (!state.market.length) {
+            container.innerHTML = '<div class="empty">暂无可用应用</div>';
+            return;
+        }
+        var groups = [];
+        var groupMap = {};
+        state.market.forEach(function (app) {
+            var cat = (app.category && String(app.category).trim()) || '其他应用';
+            if (!groupMap[cat]) {
+                groupMap[cat] = { name: cat, apps: [] };
+                groups.push(groupMap[cat]);
+            }
+            groupMap[cat].apps.push(app);
+        });
+        var html = '';
+        groups.forEach(function (group) {
+            html += '<section class="category">' +
+                        '<div class="category-head">' +
+                            '<span class="category-name">' + escapeHtml(group.name) + '</span>' +
+                            '<span class="category-count">' + group.apps.length + '</span>' +
+                        '</div>' +
+                        '<div class="app-grid">';
+            group.apps.forEach(function (app) {
+                var installed = !!app.installed || !!installedMap[app.id];
+                html += '<div class="app-card" data-id="' + escapeHtml(app.id) + '">' +
+                            iconHTML(app) +
+                            '<div class="app-info">' +
+                                '<div class="app-name">' + escapeHtml(app.name) + '</div>' +
+                                '<div class="app-desc">' + escapeHtml(app.description || '暂无描述') + '</div>' +
+                            '</div>' +
+                            '<div class="app-actions">' +
+                                (installed
+                                    ? '<button class="btn btn-installed" type="button" disabled>已安装</button>'
+                                    : '<button class="btn btn-install" type="button" data-action="install" data-id="' + escapeHtml(app.id) + '">安装</button>') +
+                            '</div>' +
+                        '</div>';
+            });
+            html += '</div></section>';
+        });
+        container.innerHTML = html;
+    }
+    function renderInstalled() {
+        var container = document.getElementById('installedList');
+        document.getElementById('installedBadge').textContent = state.installed.length + ' 个应用';
+        if (!state.installed.length) {
+            container.innerHTML = '<div class="empty">暂无已安装应用</div>';
+            return;
+        }
+        var html = '';
+        state.installed.forEach(function (app) {
+            var isPre = !!app.preinstalled;
+            html += '<div class="app-card" data-id="' + escapeHtml(app.id) + '">' +
+                        iconHTML(app) +
+                        '<div class="app-info">' +
+                            '<div class="app-name">' + escapeHtml(app.name) + '</div>' +
+                            '<div class="app-desc">' + (isPre ? '系统预装' : '第三方应用') + '</div>' +
+                        '</div>' +
+                        '<div class="app-actions">' +
+                            (isPre
+                                ? '<span class="btn btn-preinstalled">预装</span>'
+                                : '<button class="btn btn-uninstall" type="button" data-action="uninstall" data-id="' + escapeHtml(app.id) + '">卸载</button>') +
+                        '</div>' +
+                    '</div>';
+        });
+        container.innerHTML = html;
+    }
+    function renderAll() {
+        document.getElementById('marketBadge').textContent = state.market.length + ' 个应用';
+        renderRecommend();
+        renderInstalled();
+    }
+    function doInstall(id, btn) {
+        btn.disabled = true;
+        btn.textContent = '安装中…';
+        fetch('/api/app_store/install', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: id })
+        }).then(function (r) { return r.json(); })
+          .then(function (d) {
+              if (d && d.success) {
+                  showToast('\ue013 ' + d.message);
+                  loadAll();
+              } else {
+                  showToast('\ue021 ' + ((d && d.message) || '安装失败'), true);
+                  btn.disabled = false;
+                  btn.textContent = '安装';
+              }
+          })
+          .catch(function () {
+              showToast('网络错误', true);
+              btn.disabled = false;
+              btn.textContent = '安装';
+          });
+    }
+    function doUninstall(id, btn) {
+        if (!confirm('确定要卸载该应用吗？')) return;
+        btn.disabled = true;
+        btn.textContent = '卸载中…';
+        fetch('/api/app_store/uninstall', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: id })
+        }).then(function (r) { return r.json(); })
+          .then(function (d) {
+              if (d && d.success) {
+                  showToast('\ue013 ' + d.message);
+                  loadAll();
+              } else {
+                  showToast('\ue021 ' + ((d && d.message) || '卸载失败'), true);
+                  btn.disabled = false;
+                  btn.textContent = '卸载';
+              }
+          })
+          .catch(function () {
+              showToast('网络错误', true);
+              btn.disabled = false;
+              btn.textContent = '卸载';
+          });
+    }
+    function handleActionClick(e) {
+        var btn = e.target.closest ? e.target.closest('button[data-action]') : null;
+        if (!btn || btn.disabled) return;
+        var id = parseInt(btn.dataset.id, 10);
+        if (isNaN(id)) return;
+        if (btn.dataset.action === 'install') doInstall(id, btn);
+        else if (btn.dataset.action === 'uninstall') doUninstall(id, btn);
+    }
+    function initTabs() {
+        var tabs = document.querySelectorAll('.tab');
+        tabs.forEach(function (tab) {
+            tab.addEventListener('click', function () {
+                tabs.forEach(function (t) { t.classList.remove('active'); });
+                document.querySelectorAll('.tab-panel').forEach(function (p) {
+                    p.classList.remove('active');
+                });
+                tab.classList.add('active');
+                var panel = document.getElementById('panel-' + tab.dataset.tab);
+                if (panel) panel.classList.add('active');
+            });
+        });
+    }
+    function loadAll() {
+        fetch('/api/app_store/list')
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+                state.market = (d && d.market) || [];
+                state.installed = (d && d.installed) || [];
+                renderAll();
+            })
+            .catch(function (err) {
+                console.error(err);
+                document.getElementById('recommendContent').innerHTML =
+                    '<div class="empty">加载失败，请稍后重试</div>';
+                document.getElementById('installedList').innerHTML =
+                    '<div class="empty">加载失败，请稍后重试</div>';
+                showToast('加载失败', true);
+            });
+    }
+    initTabs();
+    document.getElementById('recommendContent').addEventListener('click', handleActionClick);
+    document.getElementById('installedList').addEventListener('click', handleActionClick);
+    loadAll();
+})();
+</script>
+</body>
+</html>

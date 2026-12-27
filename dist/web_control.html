@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <link rel="icon" type="image/png" href="/api/static/icon/gamepad.png"/>
+    <title>小车控制 - 弦月UGV</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;}
+        body{background:linear-gradient(135deg,#0f172a 0%,#1e293b 50%,#0f172a 100%);color:#ffffff;min-height:100vh;padding:20px;overflow-x:hidden;}
+        .control-container{max-width:1280px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+        @media (max-width:900px){.control-container{grid-template-columns:1fr;}}
+        .page-title{grid-column:1/-1;text-align:center;font-size:22px;margin-bottom:4px;display:flex;align-items:center;justify-content:center;gap:10px;}
+        .logo{width:32px;height:32px;background:linear-gradient(135deg,#3b82f6,#1d4ed8);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;overflow:hidden;}
+        .logo img{width:100%;height:100%;object-fit:cover;}
+        .col{display:flex;flex-direction:column;gap:18px;}
+        .dashboard{position:relative;background:linear-gradient(135deg,rgba(8,15,30,0.98),rgba(20,30,48,0.95));border-radius:24px;padding:20px 22px 16px;border:1px solid rgba(96,165,250,0.25);box-shadow:0 0 40px rgba(59,130,246,0.15),inset 0 0 60px rgba(0,0,0,0.55);overflow:hidden;}
+        .dashboard::before{content:"";position:absolute;top:-60%;left:-20%;width:140%;height:220%;background:radial-gradient(circle at center,rgba(59,130,246,0.12) 0%,transparent 55%);pointer-events:none;}
+        .turn-indicator{position:absolute;top:50%;transform:translateY(-50%);font-size:34px;line-height:1;color:rgba(148,163,184,0.18);transition:color 0.2s,opacity 0.2s;user-select:none;z-index:3;font-weight:900;}
+        .turn-indicator.left{left:14px;}
+        .turn-indicator.right{right:14px;}
+        .turn-indicator.active{color:#4ade80;animation:turnBlink 1s steps(1,end) infinite;}
+        @keyframes turnBlink{0%,49%{opacity:1;color:#4ade80;text-shadow:0 0 18px #4ade80,0 0 36px rgba(34,197,94,0.85);}50%,100%{opacity:0.15;color:#4ade80;text-shadow:none;}}
+        .dash-main{display:flex;flex-direction:column;align-items:center;padding:6px 52px 4px;position:relative;z-index:2;}
+        .speed-value{font-size:72px;font-weight:200;line-height:1;letter-spacing:-3px;color:#e0f2fe;text-shadow:0 0 28px rgba(96,165,250,0.65),0 0 6px rgba(96,165,250,0.4);font-variant-numeric:tabular-nums;}
+        .speed-unit{font-size:12px;color:#60a5fa;letter-spacing:6px;margin-top:6px;margin-left:6px;font-weight:600;opacity:0.85;}
+        .gear-row{display:flex;gap:18px;margin-top:16px;}
+        .gear-opt{font-size:20px;font-weight:800;color:rgba(148,163,184,0.3);transition:all 0.25s ease;min-width:24px;text-align:center;line-height:1;}
+        .gear-opt.active{transform:scale(1.32);}
+        .gear-opt.active[data-gear="P"]{color:#94a3b8;text-shadow:0 0 16px rgba(148,163,184,0.9);}
+        .gear-opt.active[data-gear="R"]{color:#fb923c;text-shadow:0 0 16px rgba(251,146,60,0.95);}
+        .gear-opt.active[data-gear="N"]{color:#facc15;text-shadow:0 0 16px rgba(250,204,21,0.95);}
+        .gear-opt.active[data-gear="D"]{color:#4ade80;text-shadow:0 0 16px rgba(74,222,128,0.95);}
+        .info-bar{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:16px;padding-top:12px;border-top:1px solid rgba(96,165,250,0.18);position:relative;z-index:2;flex-wrap:wrap;}
+        .info-item{display:flex;align-items:center;gap:4px;font-size:12px;color:#cbd5e1;flex:1 1 auto;justify-content:center;white-space:nowrap;min-width:0;}
+        .info-icon{font-size:13px;opacity:0.9;}
+        .info-text{font-weight:600;color:#e0f2fe;font-variant-numeric:tabular-nums;}
+        #driveModeValue{font-weight:500;color:#a5b4fc;letter-spacing:1px;}
+        #accStatus{font-weight:700;}
+        #accStatus.acc-on{color:#4ade80;text-shadow:0 0 8px rgba(74,222,128,0.7);}
+        #accStatus.acc-off{color:#f87171;}
+        .control-card{background:rgba(30,41,59,0.7);border-radius:20px;padding:20px;border:1px solid rgba(255,255,255,0.1);box-shadow:0 8px 32px rgba(0,0,0,0.25);}
+        .card-title{font-size:16px;font-weight:500;margin-bottom:15px;display:flex;align-items:center;gap:8px;color:#f1f5f9;}
+        .steering-wheel{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:10px;max-width:290px;margin:0 auto;aspect-ratio:1/1;padding:18px;border-radius:50%;background:radial-gradient(circle,rgba(10,18,35,0.96) 0%,rgba(30,41,59,0.85) 75%);border:3px solid rgba(96,165,250,0.32);box-shadow:0 0 30px rgba(59,130,246,0.15),inset 0 0 40px rgba(0,0,0,0.65);}
+        .wheel-btn{border-radius:50%;border:2px solid rgba(96,165,250,0.28);background:linear-gradient(135deg,#1e293b,#0f172a);color:#e2e8f0;font-size:20px;line-height:1;cursor:pointer;transition:all 0.15s ease;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent;user-select:none;padding:0;font-family:inherit;}
+        .wheel-btn:hover{transform:scale(1.05);border-color:rgba(96,165,250,0.7);}
+        .wheel-btn:active{transform:scale(0.9);background:linear-gradient(135deg,#3b82f6,#1d4ed8);border-color:rgba(96,165,250,0.9);}
+        .wheel-btn.ghost{background:transparent;border:1px dashed rgba(96,165,250,0.12);cursor:default;pointer-events:none;}
+        .wheel-btn.horn-center{background:linear-gradient(135deg,#78350f,#451a03);border:2px solid rgba(245,158,11,0.55);color:#fde68a;font-size:22px;box-shadow:0 0 14px rgba(245,158,11,0.35),inset 0 0 12px rgba(0,0,0,0.5);}
+        .wheel-btn.horn-center:hover{transform:scale(1.05);border-color:rgba(245,158,11,0.9);box-shadow:0 0 22px rgba(245,158,11,0.55);}
+        .wheel-btn.horn-center:active{transform:scale(0.9);background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;box-shadow:0 0 26px rgba(245,158,11,0.75);}
+        .acc-row{display:flex;gap:12px;margin-top:14px;}
+        .acc-row:first-of-type{margin-top:0;}
+        .acc-btn{flex:1;padding:14px 10px;border-radius:14px;border:none;font-size:14px;font-weight:700;letter-spacing:1px;cursor:pointer;transition:all 0.2s ease;color:#fff;font-family:inherit;-webkit-tap-highlight-color:transparent;}
+        .acc-btn:active{transform:scale(0.97);}
+        .acc-btn.green{background:linear-gradient(135deg,#10b981,#059669);box-shadow:0 4px 15px rgba(16,185,129,0.3);}
+        .acc-btn.orange{background:linear-gradient(135deg,#f59e0b,#d97706);box-shadow:0 4px 15px rgba(245,158,11,0.3);}
+        .acc-btn.red{background:linear-gradient(135deg,#ef4444,#dc2626);box-shadow:0 4px 15px rgba(239,68,68,0.3);}
+        .acc-btn.purple{background:#2563eb;box-shadow:0 4px 15px rgba(37,99,235,0.3);}
+        .acc-btn.cyan{background:linear-gradient(135deg,#0891b2,#0e7490);box-shadow:0 4px 15px rgba(8,145,178,0.3);}
+        .acc-btn.sos{background:linear-gradient(135deg,#dc2626,#991b1b);box-shadow:0 4px 15px rgba(220,38,38,0.45);font-size:15px;}
+        .slider-container{margin-bottom:14px;}
+        .slider-container:last-child{margin-bottom:0;}
+        .slider-label{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:13px;color:#94a3b8;}
+        .slider-label .gear-num{color:#60a5fa;font-weight:700;font-size:15px;}
+        input[type="range"]{width:100%;height:6px;border-radius:3px;background:rgba(255,255,255,0.1);-webkit-appearance:none;outline:none;}
+        input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:#3b82f6;cursor:pointer;box-shadow:0 0 10px rgba(59,130,246,0.6);border:2px solid #0f172a;}
+        input[type="range"]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#3b82f6;cursor:pointer;border:2px solid #0f172a;}
+        .status-message{background:rgba(0,0,0,0.3);border-radius:12px;padding:12px 16px;font-size:13px;color:#94a3b8;text-align:center;word-break:break-all;transition:color 0.3s;min-height:44px;display:flex;align-items:center;justify-content:center;}
+        .back-btn{position:fixed;top:20px;right:20px;font-size:28px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);border-radius:50%;width:48px;height:48px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all 0.2s ease;color:#fff;text-decoration:none;z-index:1000;}
+        .back-btn:hover{background:rgba(255,255,255,0.2);transform:scale(1.05);}
+        .speed-value{transition:color 0.3s ease,text-shadow 0.3s ease;}
+        .control-card{transition:border-color 0.3s ease,box-shadow 0.3s ease,transform 0.3s ease;}
+        .col:nth-child(2) .control-card:nth-child(1){animation-delay:0.05s;}
+        .col:nth-child(2) .control-card:nth-child(2){animation-delay:0.1s;}
+        .col:nth-child(2) .control-card:nth-child(3){animation-delay:0.15s;}
+        
+        .control-card:hover{border-color:rgba(96,165,250,0.28);box-shadow:0 10px 34px rgba(0,0,0,0.3);}
+        .acc-btn:hover{transform:translateY(-1px);filter:brightness(1.06);}
+        .acc-btn:active{transform:scale(0.97);filter:brightness(0.94);}
+        .wheel-btn{will-change:transform;}
+        .gear-opt{transition:all 0.28s cubic-bezier(0.22,0.61,0.36,1);}
+        .status-message{transition:color 0.3s ease,background 0.3s ease;}
+        @media (max-width:500px){
+            body{padding:15px;}
+            .back-btn{top:12px;right:12px;width:40px;height:40px;font-size:22px;}
+            .dashboard{padding:16px 14px 12px;border-radius:20px;}
+            .speed-value{font-size:58px;letter-spacing:-2px;}
+            .speed-unit{font-size:10px;letter-spacing:4px;}
+            .turn-indicator{font-size:26px;}
+            .turn-indicator.left{left:8px;}
+            .turn-indicator.right{right:8px;}
+            .dash-main{padding:6px 34px 4px;}
+            .gear-row{gap:14px;margin-top:12px;}
+            .gear-opt{font-size:17px;}
+            .info-bar{margin-top:12px;padding-top:10px;gap:4px;}
+            .info-item{font-size:10.5px;}
+            .info-icon{font-size:11px;}
+            .steering-wheel{max-width:250px;padding:14px;gap:8px;}
+            .wheel-btn{font-size:17px;}
+            .acc-btn{font-size:13px;padding:12px 8px;}
+        }
+    </style>
+    <link rel="stylesheet" href="/dist/css/icons.css">
+    <script src="/dist/js/icons.js"></script>
+</head>
+<body>
+    <a href="javascript:window.close()" class="back-btn" title="返回"><svg class="icon"><use href="/dist/assets/icons.svg#back"></use></svg></a>
+    <div class="control-container">
+        <div class="page-title"><div class="logo"><img src="/api/static/icon/gamepad.png" width="30" height="30"></div>小车控制</div>
+        <div class="col">
+            <div class="dashboard">
+                <div class="turn-indicator left"  id="turnLeftIndicator"><svg class="icon"><use href="/dist/assets/icons.svg#arrow-left"></use></svg></div>
+                <div class="turn-indicator right" id="turnRightIndicator"><svg class="icon ico-fill"><use href="/dist/assets/icons.svg#play"></use></svg></div>
+                <div class="dash-main">
+                    <div class="speed-value" id="speedValue">0</div>
+                    <div class="speed-unit">km/h</div>
+                    <div class="gear-row">
+                        <span class="gear-opt" data-gear="P">P</span>
+                        <span class="gear-opt" data-gear="R">R</span>
+                        <span class="gear-opt" data-gear="N">N</span>
+                        <span class="gear-opt" data-gear="D">D</span>
+                    </div>
+                </div>
+                <div class="info-bar">
+                    <div class="info-item"><span class="info-icon"><svg class="icon"><use href="/dist/assets/icons.svg#battery"></use></svg></span><span class="info-text" id="batteryValue">--%</span></div>
+                    <div class="info-item"><span class="info-icon"><svg class="icon"><use href="/dist/assets/icons.svg#road"></use></svg></span><span class="info-text" id="rangeValue">--km</span></div>
+                    <div class="info-item"><span class="info-icon"><svg class="icon"><use href="/dist/assets/icons.svg#thermometer"></use></svg></span><span class="info-text" id="tempValue">--℃</span></div>
+                    <div class="info-item"><span class="info-icon"><svg class="icon"><use href="/dist/assets/icons.svg#car"></use></svg></span><span class="info-text" id="driveModeValue">标准</span></div>
+                    <div class="info-item"><span class="info-icon"><svg class="icon"><use href="/dist/assets/icons.svg#settings"></use></svg></span><span class="info-text">ACC&nbsp;<span id="accStatus" class="acc-off">关</span></span></div>
+                </div>
+            </div>
+            <div class="control-card">
+                <div class="card-title"><svg class="icon"><use href="/dist/assets/icons.svg#gamepad"></use></svg> 方向盘</div>
+                <div class="steering-wheel">
+                    <button class="wheel-btn ghost" tabindex="-1"></button>
+                    <button class="wheel-btn" onclick="sendCommand('up')" title="前进"><svg class="icon"><use href="/dist/assets/icons.svg#chevron-up"></use></svg></button>
+                    <button class="wheel-btn ghost" tabindex="-1"></button>
+                    <button class="wheel-btn" id="btnLeft"  onclick="sendCommand('left')"  title="左转（含左转向灯）"><svg class="icon"><use href="/dist/assets/icons.svg#arrow-left"></use></svg></button>
+                    <button class="wheel-btn horn-center" onclick="sendHorn()" title="鸣笛"><svg class="icon"><use href="/dist/assets/icons.svg#megaphone"></use></svg></button>
+                    <button class="wheel-btn" id="btnRight" onclick="sendCommand('right')" title="右转（含右转向灯）"><svg class="icon ico-fill"><use href="/dist/assets/icons.svg#play"></use></svg></button>
+                    <button class="wheel-btn ghost" tabindex="-1"></button>
+                    <button class="wheel-btn" onclick="sendCommand('down')" title="后退"><svg class="icon"><use href="/dist/assets/icons.svg#chevron-down"></use></svg></button>
+                    <button class="wheel-btn ghost" tabindex="-1"></button>
+                </div>
+                <div class="acc-row" style="margin-top:14px;">
+                    <button class="acc-btn red" onclick="sendCommand('stop')"><svg class="icon ico-fill"><use href="/dist/assets/icons.svg#stop"></use></svg> 停车</button>
+                </div>
+            </div>
+        </div>
+        <div class="col">
+            <div class="control-card">
+                <div class="card-title"><svg class="icon"><use href="/dist/assets/icons.svg#sliders"></use></svg> 功能面板</div>
+                <div class="acc-row">
+                    <button class="acc-btn purple" onclick="sendHandbrake('pull')"><svg class="icon"><use href="/dist/assets/icons.svg#parking"></use></svg> 拉手刹 (P)</button>
+                    <button class="acc-btn cyan" onclick="sendHandbrake('release')"><svg class="icon"><use href="/dist/assets/icons.svg#unlock"></use></svg> 放手刹 (N)</button>
+                </div>
+                <div class="acc-row">
+                    <button class="acc-btn green" onclick="sendAccCommand('on')">ACC ON</button>
+                    <button class="acc-btn orange" onclick="sendAccCommand('off')">ACC OFF</button>
+                </div>
+                <div class="acc-row">
+                    <button class="acc-btn sos" onclick="sendSOS()"><svg class="icon"><use href="/dist/assets/icons.svg#sos"></use></svg> SOS 紧急呼叫</button>
+                </div>
+            </div>
+            <div class="control-card">
+                <div class="card-title"><svg class="icon"><use href="/dist/assets/icons.svg#settings"></use></svg> 挡位</div>
+                <div class="slider-container">
+                    <div class="slider-label">
+                        <span><svg class="icon"><use href="/dist/assets/icons.svg#turtle"></use></svg> 移动挡位</span>
+                        <span class="gear-num" id="moveGearValue">{{ move_gear }}</span>
+                        <span><svg class="icon"><use href="/dist/assets/icons.svg#rabbit"></use></svg> 快速</span>
+                    </div>
+                    <input type="range" id="moveGear" min="1" max="6" value="{{ move_gear }}" onchange="updateGear('move', this.value)">
+                </div>
+                <div class="slider-container">
+                    <div class="slider-label">
+                        <span><svg class="icon"><use href="/dist/assets/icons.svg#turtle"></use></svg> 旋转挡位</span>
+                        <span class="gear-num" id="rotateGearValue">{{ rotate_gear }}</span>
+                        <span><svg class="icon"><use href="/dist/assets/icons.svg#rabbit"></use></svg> 快速</span>
+                    </div>
+                    <input type="range" id="rotateGear" min="1" max="6" value="{{ rotate_gear }}" onchange="updateGear('rotate', this.value)">
+                </div>
+            </div>
+            <div class="control-card">
+                <div class="card-title"><svg class="icon"><use href="/dist/assets/icons.svg#info"></use></svg> 状态信息</div>
+                <div class="status-message" id="statusMessage">等待操作...</div>
+            </div>
+        </div>
+    </div>
+    <script>
+        let turnSignal = null;
+        let turnSoundTimer = null;
+        let accOn = false;
+        function updateTurnIndicators() {
+            const leftEl  = document.getElementById('turnLeftIndicator');
+            const rightEl = document.getElementById('turnRightIndicator');
+            leftEl.classList.toggle('active',  turnSignal === 'left');
+            rightEl.classList.toggle('active', turnSignal === 'right');
+        }
+        function playTurnSoundOnce() { fetch('/api/control/turn-signal').catch(function(){}); }
+        function startTurnSoundLoop() { stopTurnSoundLoop(); playTurnSoundOnce(); turnSoundTimer = setInterval(playTurnSoundOnce, 1000); }
+        function stopTurnSoundLoop() { if (turnSoundTimer) { clearInterval(turnSoundTimer); turnSoundTimer = null; } }
+        function setTurnSignal(side) {
+            if (side === null) { turnSignal = null; stopTurnSoundLoop(); }
+            else if (turnSignal === side) { turnSignal = null; stopTurnSoundLoop(); }
+            else { turnSignal = side; startTurnSoundLoop(); }
+            updateTurnIndicators();
+        }
+        function fetchVehicleData() {
+            fetch('/api/vehicle')
+                .then(r => r.json())
+                .then(data => {
+                    const speedStr = data.speed_x || '0 km/h';
+                    const speed = Math.abs(parseFloat(speedStr) || 0);
+                    document.getElementById('speedValue').textContent = speed.toFixed(0);
+                    const gear = data.gear || 'P';
+                    document.querySelectorAll('.gear-opt').forEach(el => {
+                        el.classList.toggle('active', el.dataset.gear === gear);
+                    });
+                    document.getElementById('batteryValue').textContent = Math.round(data.battery || 0) + '%';
+                    document.getElementById('rangeValue').textContent = (data.range || 0) + 'km';
+                })
+                .catch(() => {});
+        }
+        function fetchSystemStatus() {
+            fetch('/api/system-status')
+                .then(r => r.json())
+                .then(data => {
+                    const tempEl = document.getElementById('tempValue');
+                    const temp = data.hardware_temp;
+                    if (temp !== undefined && temp !== null && temp !== '-' && temp !== '') {
+                        tempEl.textContent = temp + '℃';
+                        const tn = parseFloat(temp);
+                        if (!isNaN(tn)) {
+                            if (tn > 80) tempEl.style.color = '#f87171';
+                            else if (tn > 65) tempEl.style.color = '#fbbf24';
+                            else tempEl.style.color = '#e0f2fe';
+                        }
+                    } else {
+                        tempEl.textContent = '--℃';
+                        tempEl.style.color = '#e0f2fe';
+                    }
+                })
+                .catch(() => {});
+        }
+        function fetchDriveMode() {
+            fetch('/api/settings')
+                .then(r => r.json())
+                .then(cfg => {
+                    const modeMap = { 'eco': '经济', 'comfort': '标准', 'sport': '运动' };
+                    document.getElementById('driveModeValue').textContent = modeMap[cfg.drive_mode] || '标准';
+                })
+                .catch(() => {});
+        }
+        function setStatusMessage(text, color) {
+            const el = document.getElementById('statusMessage');
+            el.textContent = text;
+            el.style.color = color || '#94a3b8';
+        }
+        function updateGear(type, value) {
+            const valueEl = type === 'move'
+                ? document.getElementById('moveGearValue')
+                : document.getElementById('rotateGearValue');
+            valueEl.textContent = value;
+            fetch('/api/control/set-gear?type=' + type + '&value=' + value)
+                .then(r => r.json())
+                .then(data => { if (data.status !== 'success') setStatusMessage(data.message, '#ef4444'); })
+                .catch(() => setStatusMessage('更新挡位失败', '#ef4444'));
+        }
+        function sendCommand(command) {
+            const moveGear   = document.getElementById('moveGear').value;
+            const rotateGear = document.getElementById('rotateGear').value;
+            let url = '/api/control/command?command=' + command;
+            if (command === 'up' || command === 'down') url += '&gear=' + moveGear;
+            else if (command === 'left' || command === 'right') url += '&gear=' + rotateGear;
+            if (command === 'left') setTurnSignal('left');
+            else if (command === 'right') setTurnSignal('right');
+            else { if (turnSignal !== null) { turnSignal = null; stopTurnSoundLoop(); updateTurnIndicators(); } }
+            fetch(url)
+                .then(r => r.json())
+                .then(data => {
+                    setStatusMessage(data.message, data.status === 'success' ? '#10b981' : '#ef4444');
+                    setTimeout(() => {
+                        if (document.getElementById('statusMessage').textContent === data.message) {
+                            document.getElementById('statusMessage').style.color = '#94a3b8';
+                        }
+                    }, 2000);
+                })
+                .catch(err => setStatusMessage('发送命令失败: ' + err.message, '#ef4444'));
+        }
+        function sendAccCommand(action) {
+            fetch('/api/control/acc?action=' + action)
+                .then(r => r.json())
+                .then(data => {
+                    accOn = (action === 'on');
+                    const accEl = document.getElementById('accStatus');
+                    accEl.textContent = accOn ? '开' : '关';
+                    accEl.className = accOn ? 'acc-on' : 'acc-off';
+                    setStatusMessage(data.message, data.status === 'success' ? '#10b981' : '#ef4444');
+                })
+                .catch(err => setStatusMessage('发送ACC命令失败: ' + err.message, '#ef4444'));
+        }
+        function sendHorn() {
+            fetch('/api/control/horn')
+                .then(r => r.json())
+                .then(data => {
+                    setStatusMessage(data.message, data.status === 'success' ? '#10b981' : '#ef4444');
+                })
+                .catch(err => setStatusMessage('鸣笛失败: ' + err.message, '#ef4444'));
+        }
+        function sendHandbrake(action) {
+            fetch('/api/control/handbrake?action=' + action)
+                .then(r => r.json())
+                .then(data => {
+                    setStatusMessage(data.message, data.status === 'success' ? '#10b981' : '#ef4444');
+                })
+                .catch(err => setStatusMessage('手刹操作失败: ' + err.message, '#ef4444'));
+        }
+        function sendSOS() {
+            if (!confirm('确定发送 SOS 紧急呼叫吗？')) return;
+            fetch('/api/control/sos', { method: 'POST' })
+                .then(r => r.json())
+                .then(d => {
+                    setStatusMessage(d.message || (d.status === 'success' ? '已发送紧急呼叫' : '发送失败'),
+                        d.status === 'success' ? '#10b981' : '#ef4444');
+                })
+                .catch(e => setStatusMessage('发送失败: ' + e.message, '#ef4444'));
+        }
+        document.addEventListener('DOMContentLoaded', () => {
+            updateTurnIndicators();
+            fetchVehicleData();
+            fetchSystemStatus();
+            fetchDriveMode();
+            setInterval(fetchVehicleData, 1000);
+            setInterval(fetchSystemStatus, 3000);
+            setInterval(fetchDriveMode, 60000);
+        });
+    </script>
+</body>
+</html>

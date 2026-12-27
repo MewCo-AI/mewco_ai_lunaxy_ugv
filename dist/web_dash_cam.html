@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <link rel="icon" type="image/png" href="/api/static/icon/camera.png"/>
+    <title>行车影像 - 弦月UGV</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;}
+        body{background:linear-gradient(135deg,#0f172a 0%,#1e293b 50%,#0f172a 100%);color:#ffffff;min-height:100vh;padding:20px;}
+        .container{max-width:1200px;margin:0 auto;}
+        h1{text-align:center;font-size:24px;margin-bottom:20px;display:flex;align-items:center;justify-content:center;gap:10px;}
+        .logo{width:32px;height:32px;background:linear-gradient(135deg,#3b82f6,#1d4ed8);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;overflow:hidden;}
+        .logo img{width:100%;height:100%;object-fit:cover;}
+        .cam-tabs{display:flex;gap:10px;justify-content:center;margin-bottom:16px;flex-wrap:wrap;}
+        .cam-tab{padding:10px 26px;border-radius:24px;border:1px solid rgba(255,255,255,0.12);background:rgba(30,41,59,0.7);color:#cbd5e1;font-size:14px;font-weight:600;cursor:pointer;transition:all .2s;font-family:inherit;}
+        .cam-tab:hover{background:rgba(59,130,246,0.15);color:#fff;}
+        .cam-tab.active{background:linear-gradient(135deg,#10b981,#059669);color:#fff;border-color:transparent;box-shadow:0 4px 14px rgba(16,185,129,0.35);}
+        .cam-tab:disabled{opacity:0.35;cursor:not-allowed;pointer-events:none;}
+        .cam-tab.rear-active{background:linear-gradient(135deg,#fb923c,#f97316);box-shadow:0 4px 14px rgba(251,146,60,0.35);}
+        .video-grid{display:grid;grid-template-columns:1fr;gap:14px;margin-bottom:20px;}
+        .video-grid.dual{grid-template-columns:1fr 1fr;}
+        @media (max-width:900px){
+            .video-grid.dual{grid-template-columns:1fr;}
+        }
+        .video-container{background:#000;border-radius:20px;overflow:hidden;box-shadow:0 8px 32px rgba(0,0,0,0.3);position:relative;min-height:180px;}
+        .video-container img{width:100%;height:auto;display:block;}
+        .video-container .badge{position:absolute;top:12px;left:14px;padding:4px 14px;border-radius:12px;background:rgba(0,0,0,0.6);color:#fff;font-size:13px;font-weight:600;letter-spacing:1px;z-index:2;}
+        .video-container .badge.rear{background:rgba(251,146,60,0.85);}
+        .video-container .snap-inline{position:absolute;right:12px;bottom:12px;width:46px;height:46px;border-radius:50%;border:none;background:linear-gradient(135deg,#10b981,#059669);color:#fff;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(16,185,129,0.45);transition:all .2s;z-index:2;}
+        .video-container .snap-inline:hover{transform:scale(1.06);}
+        .video-container .snap-inline:active{transform:scale(0.94);}
+        .video-container .snap-inline:disabled{opacity:0.55;cursor:not-allowed;transform:none;}
+        .controls{display:flex;justify-content:center;gap:15px;margin-bottom:20px;flex-wrap:wrap;}
+        .control-btn{padding:12px 24px;border-radius:30px;border:none;font-size:16px;font-weight:500;cursor:pointer;transition:all 0.2s ease;background:rgba(255,255,255,0.1);color:#fff;font-family:inherit;}
+        .control-btn:active{transform:scale(0.95);}
+        .control-btn.snap{background:linear-gradient(135deg,#10b981,#059669);}
+        .status-bar{background:rgba(30,41,59,0.7);border-radius:16px;padding:15px;border:1px solid rgba(255,255,255,0.1);}
+        .status-item{display:flex;justify-content:space-between;margin-bottom:10px;font-size:14px;}
+        .status-item:last-child{margin-bottom:0;}
+        .status-label{color:#94a3b8;}
+        .status-value{color:#60a5fa;}
+        .snapshot-area{margin-top:20px;}
+        .snapshot-title{font-size:16px;margin-bottom:10px;color:#f1f5f9;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;}
+        .snapshot-filters{display:flex;gap:6px;}
+        .snap-filter{padding:5px 12px;border-radius:14px;border:1px solid rgba(255,255,255,0.12);background:rgba(30,41,59,0.7);color:#cbd5e1;font-size:12px;cursor:pointer;font-family:inherit;transition:all .2s;}
+        .snap-filter.active{background:linear-gradient(135deg,#3b82f6,#1d4ed8);color:#fff;border-color:transparent;}
+        .snapshot-grid{display:grid;grid-template-columns:repeat(auto-fill, minmax(100px, 1fr));gap:10px;}
+        .snapshot-item{position:relative;border-radius:12px;overflow:hidden;cursor:pointer;transition:transform 0.2s ease;}
+        .snapshot-item:hover{transform:scale(1.05);}
+        .snapshot-item img{width:100%;height:80px;object-fit:cover;}
+        .snapshot-item .delete-btn{position:absolute;top:2px;right:2px;width:20px;height:20px;border-radius:50%;background:rgba(0,0,0,0.6);color:#fff;border:none;font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+        .snapshot-item .type-tag{position:absolute;bottom:2px;left:2px;font-size:10px;padding:1px 6px;border-radius:8px;background:rgba(0,0,0,0.6);color:#fff;}
+        .snapshot-item .type-tag.rear{background:rgba(251,146,60,0.9);}
+        .snapshot-item .type-tag.front{background:rgba(59,130,246,0.9);}
+        .back-btn{position:fixed;top:20px;right:20px;font-size:28px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);border-radius:50%;width:48px;height:48px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all 0.2s ease;color:#fff;text-decoration:none;z-index:1000;}
+        .back-btn:hover{background:rgba(255,255,255,0.2);transform:scale(1.05);}
+        .back-btn:active{transform:scale(0.95);}
+        @media (max-width:600px){
+            body{padding:15px;}
+            .back-btn{top:12px;right:12px;width:40px;height:40px;font-size:22px;}
+            .control-btn{padding:10px 18px;font-size:14px;}
+            .cam-tab{padding:8px 18px;font-size:13px;}
+            .video-container .snap-inline{width:40px;height:40px;font-size:18px;right:8px;bottom:8px;}
+        }
+    </style>
+    <link rel="stylesheet" href="/dist/css/icons.css">
+    <script src="/dist/js/icons.js"></script>
+</head>
+<body>
+    <a href="javascript:window.close()" class="back-btn" title="返回"><svg class="icon"><use href="/dist/assets/icons.svg#back"></use></svg></a>
+    <div class="container">
+        <h1><div class="logo"><img src="/api/static/icon/camera.png" width="30" height="30" onerror="this.style.display='none';this.parentElement.textContent='\ue07a'"></div>行车影像</h1>
+        <div class="cam-tabs" id="camTabs">
+            <button class="cam-tab" id="cam-tab-both" onclick="switchView('both')"><svg class="icon"><use href="/dist/assets/icons.svg#image"></use></svg> 双画面</button>
+            <button class="cam-tab" id="cam-tab-front" onclick="switchView('front')"><svg class="icon"><use href="/dist/assets/icons.svg#video"></use></svg> 前置摄像头</button>
+            <button class="cam-tab" id="cam-tab-rear" onclick="switchView('rear')"><svg class="icon"><use href="/dist/assets/icons.svg#refresh"></use></svg> 倒车影像</button>
+        </div>
+        <div class="video-grid" id="videoGrid">
+            <div class="video-container" id="frontWrap" style="display:none;">
+                <span class="badge"><svg class="icon"><use href="/dist/assets/icons.svg#video"></use></svg> 前置</span>
+                <img id="video-front" src="/dash_cam_feed" alt="前置摄像头画面">
+                <button class="snap-inline" onclick="takeSnap('front')" title="抓拍前置"><svg class="icon"><use href="/dist/assets/icons.svg#camera"></use></svg></button>
+            </div>
+            <div class="video-container" id="rearWrap" style="display:none;">
+                <span class="badge rear"><svg class="icon"><use href="/dist/assets/icons.svg#refresh"></use></svg> 后置</span>
+                <img id="video-rear" src="/dash_cam_rear_feed" alt="后置摄像头画面">
+                <button class="snap-inline" onclick="takeSnap('rear')" title="抓拍后置"><svg class="icon"><use href="/dist/assets/icons.svg#camera"></use></svg></button>
+            </div>
+        </div>
+        <div class="controls">
+            <button class="control-btn snap" id="snap-btn"><svg class="icon"><use href="/dist/assets/icons.svg#camera"></use></svg> 拍照</button>
+        </div>
+        <div class="status-bar">
+            <div class="status-item">
+                <span class="status-label"><svg class="icon"><use href="/dist/assets/icons.svg#video"></use></svg> 前置摄像头</span>
+                <span class="status-value" id="front-status">-</span>
+            </div>
+            <div class="status-item">
+                <span class="status-label"><svg class="icon"><use href="/dist/assets/icons.svg#refresh"></use></svg> 后置摄像头</span>
+                <span class="status-value" id="rear-status">-</span>
+            </div>
+            <div class="status-item">
+                <span class="status-label"><svg class="icon"><use href="/dist/assets/icons.svg#camera"></use></svg> 已拍摄照片</span>
+                <span class="status-value" id="snap-count">0</span>
+            </div>
+        </div>
+        <div class="snapshot-area" id="snapshot-area" style="display:none;">
+            <div class="snapshot-title">
+                <span><svg class="icon"><use href="/dist/assets/icons.svg#camera"></use></svg> 历史照片</span>
+                <div class="snapshot-filters">
+                    <button class="snap-filter active" data-filter="all" onclick="setFilter('all')">全部</button>
+                    <button class="snap-filter" data-filter="front" onclick="setFilter('front')">前置</button>
+                    <button class="snap-filter" data-filter="rear" onclick="setFilter('rear')">后置</button>
+                </div>
+            </div>
+            <div class="snapshot-grid" id="snapshot-grid"></div>
+        </div>
+    </div>
+    <script>
+        var snapshots = [];
+        var currentView = 'front';
+        var camFrontOn = false;
+        var camRearOn = false;
+        var snapshotFilter = 'all';
+        function updateTabVisual() {
+            var tabBoth = document.getElementById('cam-tab-both');
+            var tabFront = document.getElementById('cam-tab-front');
+            var tabRear = document.getElementById('cam-tab-rear');
+            tabBoth.classList.toggle('active', currentView === 'both');
+            tabFront.classList.toggle('active', currentView === 'front');
+            tabFront.classList.toggle('rear-active', false);
+            tabRear.classList.toggle('active', currentView === 'rear');
+            tabRear.classList.toggle('rear-active', currentView === 'rear');
+        }
+        function applyViewLayout() {
+            var frontWrap = document.getElementById('frontWrap');
+            var rearWrap = document.getElementById('rearWrap');
+            var grid = document.getElementById('videoGrid');
+            frontWrap.style.display = 'none';
+            rearWrap.style.display = 'none';
+            grid.classList.remove('dual');
+            if (currentView === 'both') {
+                if (camFrontOn) frontWrap.style.display = 'block';
+                if (camRearOn) rearWrap.style.display = 'block';
+                if (camFrontOn && camRearOn) grid.classList.add('dual');
+            } else if (currentView === 'front') {
+                if (camFrontOn) frontWrap.style.display = 'block';
+            } else if (currentView === 'rear') {
+                if (camRearOn) rearWrap.style.display = 'block';
+            }
+        }
+        function switchView(mode) {
+            if (mode === 'both' && !(camFrontOn && camRearOn)) return;
+            if (mode === 'front' && !camFrontOn) return;
+            if (mode === 'rear' && !camRearOn) return;
+            currentView = mode;
+            updateTabVisual();
+            applyViewLayout();
+        }
+        async function detectCameras() {
+            try {
+                const res = await fetch('/api/settings');
+                const cfg = await res.json();
+                camFrontOn = cfg.cam_switch === 'on';
+                camRearOn = cfg.rear_cam_switch === 'on';
+            } catch (e) {
+                console.error(e);
+            }
+            document.getElementById('cam-tab-both').disabled = !(camFrontOn && camRearOn);
+            document.getElementById('cam-tab-front').disabled = !camFrontOn;
+            document.getElementById('cam-tab-rear').disabled = !camRearOn;
+            document.getElementById('front-status').textContent = camFrontOn ? '\ue013 已开启' : '\ue023 未开启';
+            document.getElementById('front-status').style.color = camFrontOn ? '#34d399' : '#94a3b8';
+            document.getElementById('rear-status').textContent = camRearOn ? '\ue013 已开启' : '\ue023 未开启';
+            document.getElementById('rear-status').style.color = camRearOn ? '#34d399' : '#94a3b8';
+            if (camFrontOn && camRearOn) {
+                currentView = 'both';
+            } else if (camFrontOn) {
+                currentView = 'front';
+            } else if (camRearOn) {
+                currentView = 'rear';
+            } else {
+                currentView = 'front';
+            }
+            updateTabVisual();
+            applyViewLayout();
+            if (!camFrontOn) document.getElementById('video-front').removeAttribute('src');
+            if (!camRearOn) document.getElementById('video-rear').removeAttribute('src');
+        }
+        function refreshStreams() {
+            if (camFrontOn) {
+                var vf = document.getElementById('video-front');
+                var base = '/dash_cam_feed';
+                vf.src = base + '?_t=' + Date.now();
+            }
+            if (camRearOn) {
+                var vr = document.getElementById('video-rear');
+                var base2 = '/dash_cam_rear_feed';
+                vr.src = base2 + '?_t=' + Date.now();
+            }
+        }
+        async function takeSnap(type) {
+            const url = type === 'rear' ? '/api/snapshot/rear' : '/api/snapshot';
+            const btnText = type === 'rear' ? '后置抓拍中…' : '前置抓拍中…';
+            const snapBtn = document.getElementById('snap-btn');
+            snapBtn.textContent = '\ue00d ' + btnText;
+            snapBtn.disabled = true;
+            try {
+                const res = await fetch(url, { method: 'POST' });
+                const data = await res.json();
+                if (data.status === 'success') {
+                    snapBtn.textContent = '\ue013 已保存 (' + (type === 'rear' ? '后置' : '前置') + ')';
+                    setTimeout(function() {
+                        snapBtn.textContent = '\ue00d 拍照';
+                        snapBtn.disabled = false;
+                    }, 1000);
+                    loadSnapshots();
+                } else {
+                    snapBtn.textContent = '\ue021 失败';
+                    setTimeout(function() {
+                        snapBtn.textContent = '\ue00d 拍照';
+                        snapBtn.disabled = false;
+                    }, 1000);
+                }
+            } catch (e) {
+                snapBtn.textContent = '\ue00d 拍照';
+                snapBtn.disabled = false;
+                alert('拍照失败: ' + e.message);
+            }
+        }
+        async function loadSnapshots() {
+            try {
+                const res = await fetch('/api/snapshots');
+                const data = await res.json();
+                snapshots = data.snapshots || [];
+                const countEl = document.getElementById('snap-count');
+                const areaEl = document.getElementById('snapshot-area');
+                if (countEl) countEl.textContent = snapshots.length;
+                if (snapshots.length > 0) {
+                    areaEl.style.display = 'block';
+                    renderSnapshots();
+                } else {
+                    areaEl.style.display = 'none';
+                }
+            } catch (e) {
+                console.error('加载照片列表失败:', e);
+            }
+        }
+        function setFilter(f) {
+            snapshotFilter = f;
+            document.querySelectorAll('.snap-filter').forEach(function(b){
+                b.classList.toggle('active', b.dataset.filter === f);
+            });
+            renderSnapshots();
+        }
+        function renderSnapshots() {
+            const grid = document.getElementById('snapshot-grid');
+            if (!grid) return;
+            grid.innerHTML = '';
+            var filtered = snapshots.filter(function(s){
+                if (snapshotFilter === 'all') return true;
+                if (snapshotFilter === 'front') return s.type === 'front' || s.type === 'unknown';
+                if (snapshotFilter === 'rear') return s.type === 'rear';
+                return true;
+            });
+            filtered.forEach(function(snap) {
+                const item = document.createElement('div');
+                item.className = 'snapshot-item';
+                var typeLabel = '';
+                var typeClass = '';
+                if (snap.type === 'rear') { typeLabel = '后置'; typeClass = 'rear'; }
+                else if (snap.type === 'front') { typeLabel = '前置'; typeClass = 'front'; }
+                item.innerHTML =
+                    '<img src="' + snap.thumbnail_url + '" alt="截图" onclick="window.open(\'' + snap.url + '\', \'_blank\')">' +
+                    (typeLabel ? '<span class="type-tag ' + typeClass + '">' + typeLabel + '</span>' : '') +
+                    '<button class="delete-btn" data-filename="' + snap.filename + '">\ue019</button>';
+                grid.appendChild(item);
+            });
+            document.querySelectorAll('.delete-btn').forEach(function(btn) {
+                btn.addEventListener('click', async function(e) {
+                    e.stopPropagation();
+                    const filename = btn.dataset.filename;
+                    if (confirm('确定删除这张照片吗？')) {
+                        await fetch('/api/snapshots/' + filename, { method: 'DELETE' });
+                        loadSnapshots();
+                    }
+                });
+            });
+        }
+        document.getElementById('snap-btn').addEventListener('click', function() {
+            if (currentView === 'rear') takeSnap('rear');
+            else if (currentView === 'front') takeSnap('front');
+            else {
+                if (confirm('抓拍前置摄像头？（取消可抓拍后置）')) takeSnap('front');
+                else takeSnap('rear');
+            }
+        });
+        (async function initPage() {
+            await detectCameras();
+            refreshStreams();
+            loadSnapshots();
+            setInterval(loadSnapshots, 30000);
+            setInterval(refreshStreams, 100);
+        })();
+    </script>
+</body>
+</html>

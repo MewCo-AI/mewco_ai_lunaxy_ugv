@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <link rel="icon" type="image/png" href="/api/static/icon/phone.png"/>
+    <title>电话 - 弦月UGV</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;}
+        body{background:linear-gradient(135deg,#0f172a 0%,#1e293b 50%,#0f172a 100%);color:#ffffff;min-height:100vh;padding:20px;}
+        .container{max-width:1400px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+        @media (max-width:1000px){ .container{grid-template-columns:1fr;} }
+        .page-title{grid-column:1/-1;text-align:center;font-size:24px;margin-bottom:2px;display:flex;align-items:center;justify-content:center;gap:10px;}
+        .logo{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#3b82f6,#1d4ed8);display:flex;align-items:center;justify-content:center;overflow:hidden;}
+        .logo img{width:30px;height:30px;object-fit:cover;}
+        .card{background:rgba(30,41,59,0.7);border:1px solid rgba(255,255,255,0.1);border-radius:20px;padding:20px;box-shadow:0 8px 32px rgba(0,0,0,0.3);display:flex;flex-direction:column;}
+        .col{display:flex;flex-direction:column;gap:18px;}
+        .call-card{display:flex;flex-direction:column;align-items:center;text-align:center;}
+        .call-title{font-size:14px;color:#94a3b8;margin-bottom:18px;letter-spacing:0.5px;}
+        .call-btn-wrap{position:relative;width:150px;height:150px;display:flex;align-items:center;justify-content:center;}
+        .ring{position:absolute;inset:0;border-radius:50%;border:2px solid transparent;opacity:0;transition:opacity .3s;}
+        .ring.ring-1{border-top-color:rgba(52,211,153,0.9);border-right-color:rgba(52,211,153,0.4);}
+        .ring.ring-2{border-bottom-color:rgba(59,130,246,0.9);border-left-color:rgba(59,130,246,0.4);inset:8px;}
+        .call-btn-wrap.dialing .ring{opacity:1;}
+        .call-btn-wrap.dialing .ring-1{animation:spin 1.6s linear infinite;}
+        .call-btn-wrap.dialing .ring-2{animation:spin 1.2s linear infinite reverse;}
+        @keyframes spin{to{transform:rotate(360deg);}}
+        .call-btn{width:118px;height:118px;border-radius:50%;border:none;cursor:pointer;color:#fff;font-size:54px;line-height:1;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#10b981,#059669);box-shadow:0 10px 30px rgba(16,185,129,0.35);transition:transform .2s ease,background .3s ease,box-shadow .3s ease;-webkit-tap-highlight-color:transparent;position:relative;z-index:1;}
+        .call-btn:hover{transform:scale(1.04);}
+        .call-btn:active{transform:scale(0.94);}
+        .call-btn.dialing{background:linear-gradient(135deg,#f59e0b,#d97706);box-shadow:0 10px 30px rgba(245,158,11,0.4);}
+        .call-btn.active{background:linear-gradient(135deg,#ef4444,#dc2626);box-shadow:0 10px 30px rgba(239,68,68,0.45);animation:pulse 1.8s infinite;}
+        @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(239,68,68,0.45);}70%{box-shadow:0 0 0 24px rgba(239,68,68,0);}100%{box-shadow:0 0 0 0 rgba(239,68,68,0);}}
+        .call-status{margin-top:16px;font-size:14px;color:#94a3b8;min-height:20px;transition:color .3s;}
+        .call-status.dialing{color:#fbbf24;}
+        .call-status.on{color:#34d399;}
+        .call-status.err{color:#ef4444;}
+        .call-status.ended{color:#f1f5f9;font-weight:600;}
+        .call-timer{margin-top:6px;font-size:34px;font-weight:700;letter-spacing:2px;color:#34d399;font-variant-numeric:tabular-nums;min-height:42px;opacity:0;transform:translateY(-4px);transition:opacity .25s ease,transform .25s ease;}
+        .call-timer.show{opacity:1;transform:none;}
+        .wave{display:flex;align-items:flex-end;justify-content:center;gap:4px;height:26px;margin-top:10px;opacity:0;transition:opacity .3s;}
+        .wave.active{opacity:1;}
+        .wave span{width:4px;height:8px;border-radius:2px;background:linear-gradient(180deg,#34d399,#10b981);animation:waveAnim 1s ease-in-out infinite;}
+        .wave span:nth-child(2){animation-delay:.1s;}
+        .wave span:nth-child(3){animation-delay:.2s;}
+        .wave span:nth-child(4){animation-delay:.3s;}
+        .wave span:nth-child(5){animation-delay:.15s;}
+        .wave span:nth-child(6){animation-delay:.35s;}
+        .wave span:nth-child(7){animation-delay:.25s;}
+        .wave span:nth-child(8){animation-delay:.05s;}
+        .wave span:nth-child(9){animation-delay:.3s;}
+        .wave span:nth-child(10){animation-delay:.2s;}
+        @keyframes waveAnim{0%,100%{height:8px;}50%{height:26px;}}
+        .voice-box{margin-top:22px;padding-top:18px;width:100%;border-top:1px dashed rgba(255,255,255,0.12);text-align:left;}
+        .voice-title{font-size:13px;color:#94a3b8;margin-bottom:10px;display:flex;align-items:center;gap:6px;}
+        .voice-row{display:flex;gap:10px;}
+        .voice-input{flex:1;min-width:0;padding:11px 15px;border-radius:14px;border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.07);color:#fff;font-size:14px;outline:none;transition:border-color .2s,background .2s;}
+        .voice-input:focus{border-color:#10b981;background:rgba(255,255,255,0.12);}
+        .voice-input::placeholder{color:rgba(255,255,255,0.35);}
+        .voice-btn{padding:0 20px;border:none;border-radius:14px;background:linear-gradient(135deg,#3b82f6,#1d4ed8);color:#fff;font-size:14px;font-weight:600;cursor:pointer;transition:all .2s ease;white-space:nowrap;}
+        .voice-btn:hover{transform:scale(1.03);}
+        .voice-btn:active{transform:scale(0.97);}
+        .voice-btn:disabled{opacity:.55;cursor:not-allowed;transform:none;}
+        .voice-btn.sending{background:linear-gradient(135deg,#f59e0b,#d97706);}
+        .chat-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;}
+        .chat-title{font-size:16px;font-weight:500;color:#f1f5f9;}
+        .chat-count{font-size:12px;color:#60a5fa;background:rgba(59,130,246,0.15);padding:3px 12px;border-radius:20px;}
+        .name-row{display:flex;align-items:center;gap:10px;margin-bottom:12px;}
+        .name-label{font-size:13px;color:#94a3b8;flex-shrink:0;}
+        .name-input{flex:1;padding:9px 14px;border-radius:12px;border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.07);color:#fff;font-size:14px;outline:none;transition:border-color .2s;}
+        .name-input:focus{border-color:#3b82f6;background:rgba(255,255,255,0.12);}
+        .name-input::placeholder,.msg-input::placeholder{color:rgba(255,255,255,0.35);}
+        .messages{flex:1;min-height:400px;max-height:520px;overflow-y:auto;overflow-x:hidden;padding:6px 4px 6px 2px;display:flex;flex-direction:column;gap:12px;scroll-behavior:smooth;}
+        .messages::-webkit-scrollbar{width:5px;}
+        .messages::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.2);border-radius:3px;}
+        .empty{text-align:center;color:#64748b;font-size:13px;padding:40px 10px;}
+        .msg{display:flex;flex-direction:row;align-items:flex-start;gap:9px;max-width:86%;}
+        .msg.mine{align-self:flex-end;flex-direction:row-reverse;}
+        .msg-content{display:flex;flex-direction:column;gap:5px;min-width:0;}
+        .msg.mine .msg-content{align-items:flex-end;}
+        .msg-avatar{width:36px;height:36px;border-radius:50%;flex-shrink:0;overflow:hidden;border:2px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;}
+        .msg-avatar img{width:100%;height:100%;object-fit:cover;display:block;}
+        .msg-avatar .icon{width:22px;height:22px;color:rgba(148,163,184,0.8);}
+        .msg-meta{display:flex;align-items:center;gap:8px;font-size:11px;color:#94a3b8;padding:0 4px;}
+        .msg-name{font-weight:600;color:#93c5fd;}
+        .msg.mine .msg-name{color:#6ee7b7;}
+        .msg-bubble{padding:10px 14px;border-radius:16px 16px 16px 4px;font-size:14px;line-height:1.55;word-break:break-word;white-space:pre-wrap;background:rgba(255,255,255,0.09);color:#f1f5f9;border:1px solid rgba(255,255,255,0.06);}
+        .msg.mine .msg-bubble{background:linear-gradient(135deg,#3b82f6,#1d4ed8);border-radius:16px 16px 4px 16px;border-color:transparent;}
+        .input-row{display:flex;gap:10px;margin-top:14px;}
+        .msg-input{flex:1;padding:12px 16px;border-radius:14px;border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.07);color:#fff;font-size:15px;outline:none;transition:border-color .2s;}
+        .msg-input:focus{border-color:#3b82f6;background:rgba(255,255,255,0.12);}
+        .send-btn{padding:0 24px;border:none;border-radius:14px;background:linear-gradient(135deg,#10b981,#059669);color:#fff;font-size:15px;font-weight:600;cursor:pointer;transition:all .2s ease;white-space:nowrap;}
+        .send-btn:hover{transform:scale(1.03);}
+        .send-btn:active{transform:scale(0.97);}
+        .send-btn:disabled{opacity:0.5;cursor:not-allowed;transform:none;}
+        .chat-hint{margin-top:10px;font-size:11.5px;color:#64748b;text-align:center;}
+        .back-btn{position:fixed;top:20px;right:20px;font-size:28px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);border-radius:50%;width:48px;height:48px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .2s ease;color:#fff;text-decoration:none;z-index:1000;}
+        .back-btn:hover{background:rgba(255,255,255,0.2);transform:scale(1.05);}
+        .toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%) translateY(12px);background:rgba(16,185,129,0.95);color:#fff;padding:11px 22px;border-radius:12px;font-size:14px;z-index:3000;opacity:0;transition:all .28s ease;pointer-events:none;max-width:80%;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,0.35);}
+        .toast.error{background:rgba(239,68,68,0.95);}
+        .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+        @media (max-width:600px){
+            body{padding:15px;}
+            .back-btn{top:12px;right:12px;width:40px;height:40px;font-size:22px;}
+            .card{padding:16px;border-radius:18px;}
+            .call-btn-wrap{width:130px;height:130px;}
+            .call-btn{width:98px;height:98px;font-size:44px;}
+            .call-timer{font-size:28px;min-height:36px;}
+            .messages{min-height:280px;max-height:380px;}
+            .send-btn{padding:0 18px;font-size:14px;}
+            .msg-bubble{font-size:13.5px;}
+            .voice-btn{padding:0 14px;font-size:13px;}
+            .voice-input{font-size:13.5px;padding:10px 12px;}
+        }
+    </style>
+    <link rel="stylesheet" href="/dist/css/icons.css">
+    <script src="/dist/js/icons.js"></script>
+</head>
+<body>
+    <a href="javascript:window.close()" class="back-btn" title="返回"><svg class="icon"><use href="/dist/assets/icons.svg#back"></use></svg></a>
+    <div class="container">
+        <div class="page-title"><span class="logo"><img src="/api/static/icon/phone.png" alt="电话" onerror="this.style.display='none';this.parentElement.textContent='\ue04b'"></span>电话</div>
+        <div class="col">
+            <div class="card call-card">
+                <div class="call-title"><svg class="icon"><use href="/dist/assets/icons.svg#phone"></use></svg> 与车内实时通话</div>
+                <div class="call-btn-wrap" id="callBtnWrap">
+                    <div class="ring ring-1"></div>
+                    <div class="ring ring-2"></div>
+                    <button class="call-btn" id="callBtn" title="点击接听"><svg class="icon"><use href="/dist/assets/icons.svg#phone"></use></svg></button>
+                </div>
+                <div class="call-status" id="callStatus">点击电话图标，收听车内实时声音</div>
+                <div class="call-timer" id="callTimer">00:00</div>
+                <div class="wave" id="wave">
+                    <span></span><span></span><span></span><span></span><span></span>
+                    <span></span><span></span><span></span><span></span><span></span>
+                </div>
+                <div class="voice-box">
+                    <div class="voice-title"><svg class="icon"><use href="/dist/assets/icons.svg#volume"></use></svg> 说话给车内听</div>
+                    <div class="voice-row">
+                        <input type="text" id="voiceInput" class="voice-input" maxlength="150" placeholder="输入想让车内听到的话…">
+                        <button class="voice-btn" id="voiceSendBtn">发送到车辆</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col">
+            <div class="card" style="flex:1;">
+                <div class="chat-header">
+                    <span class="chat-title"><svg class="icon"><use href="/dist/assets/icons.svg#chat"></use></svg> 车队聊天室</span>
+                    <span class="chat-count" id="chatCount">0 条消息</span>
+                </div>
+                <div class="name-row">
+                    <span class="name-label">昵称</span>
+                    <input type="text" id="nameInput" class="name-input" maxlength="20" placeholder="输入你的姓名">
+                </div>
+                <div class="messages" id="messages">
+                    <div class="empty">还没有消息，快来打个招呼吧 <svg class="icon"><use href="/dist/assets/icons.svg#hand"></use></svg></div>
+                </div>
+                <div class="input-row">
+                    <input type="text" id="msgInput" class="msg-input" maxlength="500" placeholder="说点什么吧...">
+                    <button class="send-btn" id="sendBtn">发送</button>
+                </div>
+                <div class="chat-hint">所有车队内的用户都能看到您的消息</div>
+            </div>
+        </div>
+    </div>
+    <audio id="phone-audio" preload="none"></audio>
+    <div class="toast" id="toast"></div>
+    <script>
+        var toastTimer = null;
+        function showToast(msg, isError) {
+            var el = document.getElementById('toast');
+            el.textContent = msg;
+            el.className = 'toast show' + (isError ? ' error' : '');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(function () { el.className = 'toast'; }, 2400);
+        }
+        var audioEl     = document.getElementById('phone-audio');
+        var callBtn     = document.getElementById('callBtn');
+        var callBtnWrap = document.getElementById('callBtnWrap');
+        var callStatus  = document.getElementById('callStatus');
+        var callTimerEl = document.getElementById('callTimer');
+        var waveEl      = document.getElementById('wave');
+        var callState = 'idle';
+        var callStartTime = 0;
+        var callTimerInterval = null;
+        var dialToneTimer = null;
+        var dialTimeout = null;
+        var endDisplayTimer = null;
+        var audioCtx = null;
+        function getAudioCtx() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            return audioCtx;
+        }
+        function playBeep(freq, duration, volume) {
+            try {
+                var ctx = getAudioCtx();
+                var now = ctx.currentTime;
+                var vol = (volume == null ? 0.5 : volume);
+                var osc = ctx.createOscillator();
+                var gain = ctx.createGain();
+                osc.type = 'sine'; osc.frequency.value = freq;
+                gain.gain.setValueAtTime(0, now);
+                gain.gain.linearRampToValueAtTime(vol, now + 0.02);
+                gain.gain.setValueAtTime(vol, now + Math.max(0.02, duration - 0.035));
+                gain.gain.linearRampToValueAtTime(0, now + duration);
+                osc.connect(gain); gain.connect(ctx.destination);
+                osc.start(now); osc.stop(now + duration + 0.03);
+            } catch (e) {}
+        }
+        var currentDialOsc = null, currentDialGain = null;
+        function playDialBeep() {
+            try {
+                var ctx = getAudioCtx();
+                var now = ctx.currentTime;
+                var duration = 2.0, vol = 0.5;
+                var osc = ctx.createOscillator();
+                var gain = ctx.createGain();
+                osc.type = 'sine'; osc.frequency.value = 450;
+                gain.gain.setValueAtTime(0, now);
+                gain.gain.linearRampToValueAtTime(vol, now + 0.02);
+                gain.gain.setValueAtTime(vol, now + duration - 0.035);
+                gain.gain.linearRampToValueAtTime(0, now + duration);
+                osc.connect(gain); gain.connect(ctx.destination);
+                osc.start(now); osc.stop(now + duration + 0.03);
+                currentDialOsc = osc; currentDialGain = gain;
+                osc.onended = function () {
+                    if (currentDialOsc === osc) { currentDialOsc = null; currentDialGain = null; }
+                };
+            } catch (e) {}
+        }
+        function startDialTone() {
+            stopDialTone();
+            playDialBeep();
+            dialToneTimer = setInterval(playDialBeep, 3000);
+        }
+        function stopDialTone() {
+            if (dialToneTimer) { clearInterval(dialToneTimer); dialToneTimer = null; }
+            if (currentDialOsc) {
+                try {
+                    var now = audioCtx.currentTime;
+                    if (currentDialGain) {
+                        currentDialGain.gain.cancelScheduledValues(now);
+                        currentDialGain.gain.setValueAtTime(currentDialGain.gain.value, now);
+                        currentDialGain.gain.linearRampToValueAtTime(0, now + 0.02);
+                    }
+                    currentDialOsc.stop(now + 0.03);
+                } catch (e) {}
+                currentDialOsc = null; currentDialGain = null;
+            }
+        }
+        function formatDuration(seconds) {
+            seconds = Math.max(0, Math.floor(seconds));
+            var hh = Math.floor(seconds / 3600);
+            var mm = Math.floor((seconds % 3600) / 60);
+            var ss = seconds % 60;
+            function pad(n) { return String(n).padStart(2, '0'); }
+            if (hh > 0) return pad(hh) + ':' + pad(mm) + ':' + pad(ss);
+            return pad(mm) + ':' + pad(ss);
+        }
+        function setUIIdle() {
+            callBtnWrap.classList.remove('dialing');
+            callBtn.classList.remove('dialing');
+            callBtn.classList.remove('active');
+            callBtn.textContent = '\ue04b';
+            waveEl.classList.remove('active');
+            callTimerEl.classList.remove('show');
+            callTimerEl.textContent = '00:00';
+        }
+        function setUIDialing() {
+            callBtnWrap.classList.add('dialing');
+            callBtn.classList.remove('active');
+            callBtn.classList.add('dialing');
+            callBtn.textContent = '\ue04c';
+            waveEl.classList.remove('active');
+            callTimerEl.classList.remove('show');
+            callTimerEl.textContent = '00:00';
+            callStatus.textContent = '正在拨号…';
+            callStatus.className = 'call-status dialing';
+        }
+        function setUIConnected() {
+            callBtnWrap.classList.remove('dialing');
+            callBtn.classList.remove('dialing');
+            callBtn.classList.add('active');
+            callBtn.textContent = '\ue04c';
+            waveEl.classList.add('active');
+            callTimerEl.classList.add('show');
+            callStatus.textContent = '通话中';
+            callStatus.className = 'call-status on';
+        }
+        function startCallTimer() {
+            callStartTime = Date.now();
+            updateCallTimer();
+            callTimerInterval = setInterval(updateCallTimer, 500);
+        }
+        function updateCallTimer() {
+            var elapsed = Math.floor((Date.now() - callStartTime) / 1000);
+            callTimerEl.textContent = formatDuration(elapsed);
+        }
+        function stopCallTimer() {
+            if (callTimerInterval) { clearInterval(callTimerInterval); callTimerInterval = null; }
+            return Math.floor((Date.now() - callStartTime) / 1000);
+        }
+        function startCall() {
+            if (callState === 'dialing' || callState === 'connected') return;
+            if (endDisplayTimer) { clearTimeout(endDisplayTimer); endDisplayTimer = null; }
+            callState = 'dialing';
+            setUIDialing();
+            startDialTone();
+            audioEl.src = '/phone_stream?_t=' + Date.now();
+            var playPromise = audioEl.play();
+            if (playPromise && typeof playPromise.then === 'function') {
+                playPromise.then(onCallConnected).catch(function (err) {
+                    onCallFailed('拨号失败：' + (err && err.message ? err.message : '未知错误'));
+                });
+            } else onCallConnected();
+            dialTimeout = setTimeout(function () {
+                if (callState === 'dialing') onCallFailed('拨号超时，请检查车机麦克风');
+            }, 15000);
+        }
+        function onCallConnected() {
+            if (callState !== 'dialing') return;
+            if (dialTimeout) { clearTimeout(dialTimeout); dialTimeout = null; }
+            stopDialTone();
+            callState = 'connected';
+            setUIConnected();
+            startCallTimer();
+        }
+        function endCall() {
+            if (callState !== 'dialing' && callState !== 'connected') return;
+            var wasConnected = (callState === 'connected');
+            var totalSeconds = 0;
+            if (wasConnected) totalSeconds = stopCallTimer();
+            else stopCallTimer();
+            if (dialTimeout) { clearTimeout(dialTimeout); dialTimeout = null; }
+            stopDialTone();
+            try { audioEl.pause(); audioEl.removeAttribute('src'); audioEl.load(); } catch (e) {}
+            playBeep(380, 0.18, 0.5);
+            callState = 'ended';
+            callBtnWrap.classList.remove('dialing');
+            callBtn.classList.remove('dialing');
+            callBtn.classList.remove('active');
+            callBtn.textContent = '\ue04b';
+            waveEl.classList.remove('active');
+            if (wasConnected) {
+                callStatus.textContent = '通话结束 · 时长 ' + formatDuration(totalSeconds);
+                callStatus.className = 'call-status ended';
+                callTimerEl.textContent = formatDuration(totalSeconds);
+                callTimerEl.classList.add('show');
+                endDisplayTimer = setTimeout(function () {
+                    callTimerEl.classList.remove('show');
+                    if (callState === 'ended') {
+                        callState = 'idle'; setUIIdle();
+                        callStatus.textContent = '点击电话图标，收听车内实时声音';
+                        callStatus.className = 'call-status';
+                    }
+                    endDisplayTimer = null;
+                }, 3000);
+            } else {
+                callStatus.textContent = '已取消';
+                callStatus.className = 'call-status';
+                endDisplayTimer = setTimeout(function () {
+                    if (callState === 'ended') {
+                        callState = 'idle'; setUIIdle();
+                        callStatus.textContent = '点击电话图标，收听车内实时声音';
+                        callStatus.className = 'call-status';
+                    }
+                    endDisplayTimer = null;
+                }, 1800);
+            }
+        }
+        function onCallFailed(reason) {
+            if (callState !== 'dialing') return;
+            if (dialTimeout) { clearTimeout(dialTimeout); dialTimeout = null; }
+            stopDialTone();
+            try { audioEl.pause(); audioEl.removeAttribute('src'); audioEl.load(); } catch (e) {}
+            playBeep(300, 0.3, 0.5);
+            callState = 'idle';
+            callBtnWrap.classList.remove('dialing');
+            callBtn.classList.remove('dialing');
+            callBtn.classList.remove('active');
+            callBtn.textContent = '\ue04b';
+            waveEl.classList.remove('active');
+            callTimerEl.classList.remove('show');
+            callStatus.textContent = reason || '拨号失败';
+            callStatus.className = 'call-status err';
+            if (endDisplayTimer) clearTimeout(endDisplayTimer);
+            endDisplayTimer = setTimeout(function () {
+                if (callState === 'idle') {
+                    callStatus.textContent = '点击电话图标，收听车内实时声音';
+                    callStatus.className = 'call-status';
+                }
+                endDisplayTimer = null;
+            }, 2500);
+        }
+        callBtn.addEventListener('click', function () {
+            if (callState === 'dialing' || callState === 'connected') endCall();
+            else {
+                if (endDisplayTimer) { clearTimeout(endDisplayTimer); endDisplayTimer = null; }
+                callState = 'idle';
+                startCall();
+            }
+        });
+        audioEl.addEventListener('playing', function () { if (callState === 'dialing') onCallConnected(); });
+        audioEl.addEventListener('error', function () {
+            if (callState === 'connected' || callState === 'dialing') {
+                if (callState === 'connected') endCall();
+                else onCallFailed('音频流已断开');
+            }
+        });
+        window.addEventListener('beforeunload', function () {
+            stopDialTone();
+            if (callTimerInterval) clearInterval(callTimerInterval);
+            if (dialTimeout) clearTimeout(dialTimeout);
+            if (endDisplayTimer) clearTimeout(endDisplayTimer);
+        });
+        var voiceInput   = document.getElementById('voiceInput');
+        var voiceSendBtn = document.getElementById('voiceSendBtn');
+        var voiceSending = false;
+        function sendVoiceToCar() {
+            if (voiceSending) return;
+            var text = voiceInput.value.trim();
+            if (!text) { showToast('请输入要发送到车内的内容', true); voiceInput.focus(); return; }
+            voiceSending = true;
+            voiceSendBtn.disabled = true;
+            voiceSendBtn.classList.add('sending');
+            voiceSendBtn.textContent = '发送中…';
+            fetch('/api/phone/voice/send', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message: text })
+            })
+                .then(function (r) { return r.json(); })
+                .then(function (data) {
+                    if (data && data.status === 'success') { voiceInput.value = ''; showToast('已发送到车辆 \ue07b'); }
+                    else showToast((data && data.message) || '发送失败', true);
+                })
+                .catch(function (e) { console.error(e); showToast('网络错误，发送失败', true); })
+                .then(function () {
+                    voiceSending = false;
+                    voiceSendBtn.disabled = false;
+                    voiceSendBtn.classList.remove('sending');
+                    voiceSendBtn.textContent = '发送到车辆';
+                });
+        }
+        voiceSendBtn.addEventListener('click', sendVoiceToCar);
+        voiceInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); sendVoiceToCar(); } });
+        var NAME_KEY   = 'phone_chat_name';
+        var nameInput  = document.getElementById('nameInput');
+        var msgInput   = document.getElementById('msgInput');
+        var sendBtn    = document.getElementById('sendBtn');
+        var messagesEl = document.getElementById('messages');
+        var chatCount  = document.getElementById('chatCount');
+        var myName = '';
+        try { myName = localStorage.getItem(NAME_KEY) || ''; } catch (e) { myName = ''; }
+        nameInput.value = myName;
+        var localMessages = [];
+        var renderedMaxId = -1;
+        var polling = false;
+        nameInput.addEventListener('input', function () {
+            myName = nameInput.value.trim();
+            try { localStorage.setItem(NAME_KEY, myName); } catch (e) {}
+            renderAll(localMessages);
+        });
+        function buildMessageEl(msg) {
+            var mine = myName !== '' && msg.name === myName;
+            var item = document.createElement('div');
+            item.className = 'msg' + (mine ? ' mine' : '');
+            var avatar = document.createElement('div');
+            avatar.className = 'msg-avatar';
+            if (mine) {
+                avatar.innerHTML = '<img src="/api/static/ch/user_head.png" alt="" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\';">' +
+                                   '<svg class="icon" style="display:none"><use href="/dist/assets/icons.svg#person"></use></svg>';
+            } else {
+                avatar.innerHTML = '<svg class="icon"><use href="/dist/assets/icons.svg#person"></use></svg>';
+            }
+            var content = document.createElement('div');
+            content.className = 'msg-content';
+            var meta = document.createElement('div');
+            meta.className = 'msg-meta';
+            var nameSpan = document.createElement('span');
+            nameSpan.className = 'msg-name';
+            nameSpan.textContent = msg.name || '匿名车友';
+            var timeSpan = document.createElement('span');
+            timeSpan.className = 'msg-time';
+            timeSpan.textContent = msg.time || '';
+            meta.appendChild(nameSpan); meta.appendChild(timeSpan);
+            var bubble = document.createElement('div');
+            bubble.className = 'msg-bubble';
+            bubble.textContent = msg.text || '';
+            content.appendChild(meta); content.appendChild(bubble);
+            item.appendChild(avatar); item.appendChild(content);
+            return item;
+        }
+        function renderAll(list) {
+            var atBottom = (messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight) < 80;
+            messagesEl.innerHTML = '';
+            if (!list || list.length === 0) {
+                var empty = document.createElement('div');
+                empty.className = 'empty';
+                empty.textContent = '还没有消息，快来打个招呼吧 \ue02f';
+                messagesEl.appendChild(empty);
+            } else {
+                for (var i = 0; i < list.length; i++) messagesEl.appendChild(buildMessageEl(list[i]));
+            }
+            chatCount.textContent = (list ? list.length : 0) + ' 条消息';
+            if (atBottom) messagesEl.scrollTop = messagesEl.scrollHeight;
+        }
+        function scrollToBottom() { messagesEl.scrollTop = messagesEl.scrollHeight; }
+        function pollMessages() {
+            if (polling) return;
+            polling = true;
+            fetch('/api/phone/chat/messages')
+                .then(function (r) { return r.json(); })
+                .then(function (data) {
+                    if (data && data.status === 'success') {
+                        if (data.server_max_id !== renderedMaxId) {
+                            localMessages = data.messages || [];
+                            renderedMaxId = data.server_max_id;
+                            renderAll(localMessages);
+                        }
+                    }
+                })
+                .catch(function (e) { console.warn('拉取消息失败', e); })
+                .then(function () { polling = false; });
+        }
+        function sendMessage() {
+            var text = msgInput.value.trim();
+            if (!myName) { showToast('请先输入你的姓名', true); nameInput.focus(); return; }
+            if (!text) { showToast('消息不能为空', true); return; }
+            sendBtn.disabled = true;
+            fetch('/api/phone/chat/send', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name: myName, message: text })
+            })
+                .then(function (r) { return r.json(); })
+                .then(function (data) {
+                    if (data && data.status === 'success') {
+                        msgInput.value = '';
+                        localMessages.push(data.message);
+                        renderAll(localMessages);
+                        scrollToBottom();
+                        setTimeout(pollMessages, 300);
+                    } else showToast((data && data.message) || '发送失败', true);
+                })
+                .catch(function (e) { console.error(e); showToast('网络错误，发送失败', true); })
+                .then(function () { sendBtn.disabled = false; });
+        }
+        sendBtn.addEventListener('click', sendMessage);
+        msgInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); sendMessage(); } });
+        pollMessages();
+        setInterval(pollMessages, 2000);
+    </script>
+</body>
+</html>

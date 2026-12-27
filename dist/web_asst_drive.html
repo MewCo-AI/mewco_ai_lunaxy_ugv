@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <link rel="icon" type="image/png" href="/api/icon/asst_drive.png"/>
+    <title>辅助驾驶 - 弦月UGV</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;}
+        body{background:linear-gradient(135deg,#0f172a 0%,#1e293b 50%,#0f172a 100%);color:#fff;min-height:100vh;padding:14px;overflow-x:hidden;}
+        .container{max-width:1800px;margin:0 auto;}
+        h1{text-align:center;font-size:22px;margin-bottom:14px;display:flex;align-items:center;justify-content:center;gap:10px;}
+        .logo{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#3b82f6,#1d4ed8);display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:16px;}
+        .logo img{width:100%;height:100%;object-fit:cover;}
+        .main-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;}
+        @media (max-width:1200px){ .main-grid{grid-template-columns:1fr;} }
+        .panel{background:rgba(30,41,59,0.72);border:1px solid rgba(255,255,255,0.1);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:0 8px 26px rgba(0,0,0,0.3);min-height:520px;}
+        .panel-header{display:flex;justify-content:space-between;align-items:center;padding-bottom:8px;border-bottom:1px solid rgba(255,255,255,0.08);}
+        .panel-title{font-size:16px;font-weight:600;display:flex;align-items:center;gap:8px;}
+        .panel-badge{font-size:11.5px;padding:3px 10px;border-radius:12px;background:rgba(59,130,246,0.2);color:#60a5fa;font-weight:600;}
+        .panel-badge.ok{background:rgba(16,185,129,0.2);color:#34d399;}
+        .panel-badge.warn{background:rgba(245,158,11,0.2);color:#fbbf24;}
+        .panel-badge.err{background:rgba(239,68,68,0.2);color:#f87171;}
+        .canvas-wrap{position:relative;width:100%;aspect-ratio:1/1;background:radial-gradient(circle,#0a1424 0%,#050912 100%);border-radius:14px;overflow:hidden;border:1px solid rgba(96,165,250,0.2);}
+        .canvas-wrap canvas{display:block;width:100%;height:100%;}
+        .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;}
+        .stat-item{background:rgba(0,0,0,0.25);border-radius:10px;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;font-size:12.5px;}
+        .stat-key{color:#94a3b8;}
+        .stat-val{color:#e0f2fe;font-weight:600;font-variant-numeric:tabular-nums;}
+        .target-list{display:flex;flex-direction:column;gap:6px;max-height:150px;overflow-y:auto;}
+        .target-list::-webkit-scrollbar{width:4px;}
+        .target-list::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.2);border-radius:2px;}
+        .target-item{display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,0.04);padding:6px 10px;border-radius:8px;font-size:12.5px;border-left:3px solid #3b82f6;}
+        .target-emoji{font-size:16px;}
+        .sat-list{display:flex;flex-direction:column;gap:5px;max-height:130px;overflow-y:auto;}
+        .sat-list::-webkit-scrollbar{width:4px;}
+        .sat-list::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.2);border-radius:2px;}
+        .sat-item{display:grid;grid-template-columns:auto 1fr auto auto;gap:8px;align-items:center;padding:4px 8px;background:rgba(255,255,255,0.035);border-radius:7px;font-size:11.5px;}
+        .sat-dot{width:8px;height:8px;border-radius:50%;}
+        .sat-prn{font-weight:600;}
+        .sat-info{color:#94a3b8;font-variant-numeric:tabular-nums;}
+        .sat-snr{color:#60a5fa;font-variant-numeric:tabular-nums;font-weight:600;}
+        .legend{display:flex;flex-wrap:wrap;gap:10px;font-size:11.5px;color:#94a3b8;}
+        .legend-item{display:flex;align-items:center;gap:5px;}
+        .legend-dot{width:10px;height:10px;border-radius:50%;}
+        .sub-title{font-size:12px;color:#94a3b8;margin-top:2px;}
+        .back-btn{position:fixed;top:20px;right:20px;font-size:26px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);border-radius:50%;width:46px;height:46px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .2s;color:#fff;text-decoration:none;z-index:1000;}
+        .back-btn:hover{background:rgba(255,255,255,0.2);transform:scale(1.05);}
+        @media (max-width:1200px){
+            body{padding:10px;}
+            .back-btn{top:12px;right:12px;width:40px;height:40px;font-size:20px;}
+            .panel{min-height:auto;}
+        }
+    </style>
+    <link rel="stylesheet" href="/dist/css/icons.css">
+    <script src="/dist/js/icons.js"></script>
+</head>
+<body>
+<a href="javascript:window.close()" class="back-btn" title="返回"><svg class="icon"><use href="/dist/assets/icons.svg#back"></use></svg></a>
+<div class="container">
+    <h1>
+        <span class="logo"><img src="/api/icon/asst_drive.png" alt="" onerror="this.style.display='none';this.parentElement.textContent='\ue05a'"></span>
+        辅助驾驶
+    </h1>
+    <div class="main-grid">
+        <div class="panel">
+            <div class="panel-header">
+                <span class="panel-title"><svg class="icon ico-fill ico-red"><use href="/dist/assets/icons.svg#dot-red"></use></svg> 激光雷达 </span>
+                <span class="panel-badge" id="lidar-badge">连接中…</span>
+            </div>
+            <div class="canvas-wrap"><canvas id="lidar-canvas"></canvas></div>
+            <div class="stats">
+                <div class="stat-item"><span class="stat-key">最近距离</span><span class="stat-val" id="lidar-min">--</span></div>
+                <div class="stat-item"><span class="stat-key">有效方位</span><span class="stat-val" id="lidar-valid">--</span></div>
+                <div class="stat-item"><span class="stat-key">更新时延</span><span class="stat-val" id="lidar-age">--</span></div>
+                <div class="stat-item"><span class="stat-key">串口</span><span class="stat-val" id="lidar-port">--</span></div>
+            </div>
+            <div class="sub-title">八方向距离（单位 mm）：</div>
+            <div class="stats" id="lidar-sector-row"></div>
+        </div>
+        <div class="panel">
+            <div class="panel-header">
+                <span class="panel-title"><svg class="icon"><use href="/dist/assets/icons.svg#camera"></use></svg> 视觉雷达 </span>
+                <span class="panel-badge" id="vision-badge">加载中…</span>
+            </div>
+            <div class="canvas-wrap"><canvas id="vision-canvas"></canvas></div>
+            <div class="stats">
+                <div class="stat-item"><span class="stat-key">目标总数</span><span class="stat-val" id="vision-total">--</span></div>
+                <div class="stat-item"><span class="stat-key">分类数</span><span class="stat-val" id="vision-kinds">--</span></div>
+            </div>
+            <div class="sub-title">目标分类统计</div>
+            <div class="target-list" id="vision-list">
+                <div style="color:#64748b;font-size:12.5px;text-align:center;padding:10px;">等待数据…</div>
+            </div>
+        </div>
+        <div class="panel">
+            <div class="panel-header">
+                <span class="panel-title"><svg class="icon"><use href="/dist/assets/icons.svg#satellite"></use></svg> 高精定位 </span>
+                <span class="panel-badge" id="gnss-badge">加载中…</span>
+            </div>
+            <div class="canvas-wrap"><canvas id="gnss-canvas"></canvas></div>
+            <div class="legend" id="gnss-legend"></div>
+            <div class="stats">
+                <div class="stat-item"><span class="stat-key">卫星总数</span><span class="stat-val" id="gnss-total">--</span></div>
+                <div class="stat-item"><span class="stat-key">参与定位</span><span class="stat-val" id="gnss-used">--</span></div>
+                <div class="stat-item"><span class="stat-key">定位质量</span><span class="stat-val" id="gnss-fix">--</span></div>
+                <div class="stat-item"><span class="stat-key">HDOP</span><span class="stat-val" id="gnss-hdop">--</span></div>
+                <div class="stat-item"><span class="stat-key">纬度</span><span class="stat-val" id="gnss-lat">--</span></div>
+                <div class="stat-item"><span class="stat-key">经度</span><span class="stat-val" id="gnss-lon">--</span></div>
+                <div class="stat-item"><span class="stat-key">海拔</span><span class="stat-val" id="gnss-alt">--</span></div>
+                <div class="stat-item"><span class="stat-key">速度</span><span class="stat-val" id="gnss-speed">--</span></div>
+                <div class="stat-item"><span class="stat-key">航向</span><span class="stat-val" id="gnss-course">--</span></div>
+                <div class="stat-item"><span class="stat-key">UTC</span><span class="stat-val" id="gnss-utc">--</span></div>
+            </div>
+            <div class="sub-title">卫星明细（按信噪比排序）</div>
+            <div class="sat-list" id="gnss-sat-list">
+                <div style="color:#64748b;font-size:12.5px;text-align:center;padding:10px;">等待数据…</div>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+function fitCanvas(canvas){
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = Math.floor(rect.width * dpr);
+    canvas.height = Math.floor(rect.height * dpr);
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w: rect.width, h: rect.height };
+}
+function escapeHtml(s){
+    if (s === null || s === undefined) return '';
+    return String(s).replace(/[&<>"]/g, function(m){
+        return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m];
+    });
+}
+const lidarCanvas = document.getElementById('lidar-canvas');
+function drawLidar(data){
+    const { ctx, w, h } = fitCanvas(lidarCanvas);
+    const cx = w / 2, cy = h / 2;
+    const maxR = Math.min(w, h) / 2 - 26;
+    const maxRange = data.max_range || 8000;
+    const sectorCount = data.sector_count || 180;
+    ctx.clearRect(0, 0, w, h);
+    for (let i = 1; i <= 4; i++){
+        const r = maxR / 4 * i;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(96,165,250,' + (0.10 + i * 0.04) + ')';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(148,163,184,0.7)';
+        ctx.font = '10px -apple-system, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.fillText((maxRange / 4 * i / 1000).toFixed(1) + 'm', cx + r - 4, cy - 6);
+    }
+    for (let i = 0; i < sectorCount; i++){
+        const ang = (i * (360 / sectorCount) - 90) * Math.PI / 180;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + Math.cos(ang) * maxR, cy + Math.sin(ang) * maxR);
+        ctx.strokeStyle = 'rgba(96,165,250,0.13)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(148,163,184,0.85)';
+    ctx.font = 'bold 11px -apple-system, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('N', cx, cy - maxR - 12);
+    ctx.fillText('S', cx, cy + maxR + 12);
+    ctx.fillText('E', cx + maxR + 12, cy);
+    ctx.fillText('W', cx - maxR - 12, cy);
+    ctx.fillStyle = 'rgba(16,185,129,0.9)';
+    ctx.beginPath();
+    ctx.arc(cx, cy, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(16,185,129,0.35)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 11, 0, Math.PI * 2);
+    ctx.stroke();
+    const sectors = data.sectors || [];
+    let validCount = 0;
+    const SHOW_DISTANCE_SECTORS = new Set([0, 22, 45, 67, 90, 112, 135, 157]);
+    for (let i = 0; i < sectorCount; i++){
+        const dist = sectors[i] || 0;
+        if (dist <= 0) continue;
+        validCount++;
+        const centerAngle = ((i + 0.5) * (360 / sectorCount) - 90) * Math.PI / 180;
+        const r = Math.min(dist / maxRange, 1) * maxR;
+        const x = cx + Math.cos(centerAngle) * r;
+        const y = cy + Math.sin(centerAngle) * r;
+        const ratio = Math.min(dist / maxRange, 1);
+        const hue = ratio * 120;
+        const color = 'hsl(' + hue + ',85%,58%)';
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(x, y);
+        ctx.strokeStyle = 'hsla(' + hue + ',85%,58%,0.28)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(x, y, 2, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(x, y, 4, 0, Math.PI * 2);
+        ctx.strokeStyle = 'hsla(' + hue + ',85%,58%,0.45)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        if (SHOW_DISTANCE_SECTORS.has(i)) {
+            ctx.fillStyle = 'rgba(226,232,240,0.85)';
+            ctx.font = '9px -apple-system, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText((dist / 1000).toFixed(1) + 'm', x, y - 12);
+        }
+    }
+    const badge = document.getElementById('lidar-badge');
+    if (data.connected && data.age !== null && data.age < 2.0){
+        badge.textContent = '已连接';
+        badge.className = 'panel-badge ok';
+    } else if (data.connected){
+        badge.textContent = '等待数据';
+        badge.className = 'panel-badge warn';
+    } else {
+        badge.textContent = '未连接';
+        badge.className = 'panel-badge err';
+    }
+    document.getElementById('lidar-min').textContent =
+        data.min_distance > 0 ? (data.min_distance / 1000).toFixed(2) + ' m' : '--';
+    document.getElementById('lidar-valid').textContent = validCount + ' / ' + sectorCount;
+    document.getElementById('lidar-age').textContent =
+        (data.age === null || data.age === undefined) ? '--' : data.age.toFixed(2) + ' s';
+    document.getElementById('lidar-port').textContent = 'COM4';
+    const DIRECTION_SECTORS = [
+        { name: '正左', angle: 270, sector: 135 },
+        { name: '左前', angle: 315, sector: 157 },
+        { name: '正前', angle: 0,   sector: 0 },
+        { name: '右前', angle: 45,  sector: 22 },
+        { name: '正右', angle: 90,  sector: 45 },
+        { name: '右后', angle: 135, sector: 67 },
+        { name: '正后', angle: 180, sector: 90 },
+        { name: '左后', angle: 225, sector: 112 }
+    ];
+    let rowHtml = '';
+    DIRECTION_SECTORS.forEach(function(item){
+        const d = sectors[item.sector] || 0;
+        const label = item.name + ' ' + item.angle + '°';
+        rowHtml += '<div class="stat-item"><span class="stat-key">' + label +
+                   '</span><span class="stat-val">' + (d > 0 ? d : '--') + '</span></div>';
+    });
+    document.getElementById('lidar-sector-row').innerHTML = rowHtml;
+}
+const visionCanvas = document.getElementById('vision-canvas');
+const CLASS_NAMES = {0:"行人",1:"自行车",2:"汽车",3:"摩托车",5:"公交",6:"火车",7:"卡车",9:"红绿灯",11:"停车标志"};
+const CLASS_EMOJIS = {0:"\ue07c",1:"\ue005",2:"\ue00e",3:"\ue041",5:"\ue00c",6:"\ue070",7:"\ue072",9:"\ue06f",11:"\ue068"};
+const VISION_EMOJIS = {0:"🚶",1:"🚲",2:"🚗",3:"🏍️",5:"🚌",6:"🚆",7:"🚛",9:"🚦",11:"🛑"};
+function drawVision(data){
+    const { ctx, w, h } = fitCanvas(visionCanvas);
+    const cx = w / 2, cy = h / 2;
+    const maxR = Math.min(w, h) / 2 - 26;
+    ctx.clearRect(0, 0, w, h);
+    for (let i = 1; i <= 4; i++){
+        const r = maxR / 4 * i;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(96,165,250,' + (0.10 + i * 0.04) + ')';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.moveTo(cx - maxR, cy); ctx.lineTo(cx + maxR, cy);
+    ctx.moveTo(cx, cy - maxR); ctx.lineTo(cx, cy + maxR);
+    ctx.strokeStyle = 'rgba(96,165,250,0.15)';
+    ctx.stroke();
+    const t = (performance.now() / 1000) % 3;
+    const sweep = (t / 3) * Math.PI * 2;
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, maxR, sweep - 0.35, sweep);
+    ctx.lineTo(cx, cy);
+    const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, maxR);
+    grad.addColorStop(0, 'rgba(59,130,246,0.35)');
+    grad.addColorStop(1, 'rgba(59,130,246,0)');
+    ctx.fillStyle = grad;
+    ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = 'rgba(148,163,184,0.85)';
+    ctx.font = 'bold 11px -apple-system, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('前', cx, cy - maxR - 12);
+    ctx.fillText('后', cx, cy + maxR + 12);
+    ctx.fillText('右', cx + maxR + 12, cy);
+    ctx.fillText('左', cx - maxR - 12, cy);
+    ctx.fillStyle = 'rgba(16,185,129,0.9)';
+    ctx.beginPath();
+    ctx.arc(cx, cy, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(16,185,129,0.35)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 11, 0, Math.PI * 2);
+    ctx.stroke();
+    const targets = data.targets || [];
+    targets.forEach(function(t2){
+        const r = Math.min(t2.dist || 0, 1.0) * maxR;
+        const ang = (t2.angle || 0) * Math.PI / 180;
+        const x = cx + Math.cos(ang) * r;
+        const y = cy + Math.sin(ang) * r;
+        const hr = t2.height_ratio || 0.1;
+        const fontSize = 14 + hr * 24;
+        ctx.font = fontSize + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(t2.emoji || VISION_EMOJIS[t2.cls_id] || '🎯', x, y);
+    });
+    const counts = data.counts || {};
+    let total = 0, kinds = 0, listHtml = '';
+    Object.keys(counts).forEach(function(k){
+        const c = counts[k] || 0;
+        total += c;
+        if (c > 0){
+            kinds++;
+            listHtml += '<div class="target-item"><span>' + (CLASS_EMOJIS[k] || '\ue031') + ' ' +
+                        (CLASS_NAMES[k] || '未知') + '</span><span class="stat-val">' + c + '</span></div>';
+        }
+    });
+    document.getElementById('vision-total').textContent = total;
+    document.getElementById('vision-kinds').textContent = kinds;
+    const badge = document.getElementById('vision-badge');
+    badge.textContent = total > 0 ? '目标 ' + total : '无目标';
+    badge.className = 'panel-badge ' + (total > 0 ? 'warn' : 'ok');
+    document.getElementById('vision-list').innerHTML =
+        listHtml || '<div style="color:#64748b;font-size:12.5px;text-align:center;padding:10px;">暂无检测目标</div>';
+}
+const gnssCanvas = document.getElementById('gnss-canvas');
+const CONSTELLATION_COLORS = {
+    "GPS":     "#3b82f6",
+    "GLONASS": "#ef4444",
+    "Galileo": "#10b981",
+    "BeiDou":  "#f59e0b",
+    "QZSS":    "#a855f7",
+    "GNSS":    "#06b6d4",
+};
+function drawGnss(data){
+    const { ctx, w, h } = fitCanvas(gnssCanvas);
+    const cx = w / 2, cy = h / 2;
+    const maxR = Math.min(w, h) / 2 - 26;
+    ctx.clearRect(0, 0, w, h);
+    const elevRings = [0, 30, 60];
+    elevRings.forEach(function(elev, i){
+        const r = maxR * (1 - elev / 90);
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.strokeStyle = elev === 0 ? 'rgba(96,165,250,0.5)' : 'rgba(96,165,250,0.18)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(148,163,184,0.6)';
+        ctx.font = '10px -apple-system, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(elev + '°', cx + r + 2, cy - 5);
+    });
+    ctx.beginPath();
+    ctx.moveTo(cx - maxR, cy); ctx.lineTo(cx + maxR, cy);
+    ctx.moveTo(cx, cy - maxR); ctx.lineTo(cx, cy + maxR);
+    ctx.strokeStyle = 'rgba(96,165,250,0.16)';
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(148,163,184,0.9)';
+    ctx.font = 'bold 12px -apple-system, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('N', cx, cy - maxR - 12);
+    ctx.fillText('S', cx, cy + maxR + 12);
+    ctx.fillText('E', cx + maxR + 12, cy);
+    ctx.fillText('W', cx - maxR - 12, cy);
+    const sats = data.satellites || [];
+    sats.forEach(function(sat){
+        const azRad = (sat.azimuth - 90) * Math.PI / 180;
+        const r = maxR * (1 - Math.min(sat.elevation, 90) / 90);
+        const x = cx + Math.cos(azRad) * r;
+        const y = cy + Math.sin(azRad) * r;
+        const color = CONSTELLATION_COLORS[sat.constellation] || '#9ca3af';
+        const alpha = sat.snr > 0 ? 1.0 : 0.38;
+        if (sat.snr > 0){
+            ctx.globalAlpha = 0.8;
+            ctx.beginPath();
+            ctx.arc(x, y, 10, -Math.PI/2, -Math.PI/2 + (Math.PI * 2) * Math.min(sat.snr / 50, 1));
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 2.2;
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+        }
+        ctx.globalAlpha = alpha;
+        ctx.beginPath();
+        ctx.arc(x, y, 6, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 9px -apple-system, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(sat.prn, x, y);
+        ctx.globalAlpha = 1;
+    });
+    const counts = data.constellations || {};
+    let legendHtml = '';
+    Object.keys(counts).forEach(function(k){
+        const c = CONSTELLATION_COLORS[k] || '#9ca3af';
+        legendHtml += '<span class="legend-item"><span class="legend-dot" style="background:' + c +
+                      '"></span>' + k + ' (' + counts[k] + ')</span>';
+    });
+    document.getElementById('gnss-legend').innerHTML = legendHtml;
+    const badge = document.getElementById('gnss-badge');
+    if (sats.length > 0){
+        badge.textContent = '已定位';
+        badge.className = 'panel-badge ok';
+    } else {
+        badge.textContent = '无数据';
+        badge.className = 'panel-badge err';
+    }
+    const pos = data.position || {};
+    document.getElementById('gnss-total').textContent = data.total_satellites || 0;
+    document.getElementById('gnss-used').textContent  = data.used_satellites || 0;
+    const fixMap = {0:"未定位", 1:"单点定位", 2:"差分定位", 4:"RTK 固定解", 5:"RTK 浮动解"};
+    document.getElementById('gnss-fix').textContent  = fixMap[pos.fix_quality] || ('类型 ' + (pos.fix_quality || 0));
+    document.getElementById('gnss-hdop').textContent = pos.hdop !== undefined ? pos.hdop : '--';
+    document.getElementById('gnss-lat').textContent  =
+        pos.latitude !== null && pos.latitude !== undefined ? pos.latitude.toFixed(6) + '°' : '--';
+    document.getElementById('gnss-lon').textContent  =
+        pos.longitude !== null && pos.longitude !== undefined ? pos.longitude.toFixed(6) + '°' : '--';
+    document.getElementById('gnss-alt').textContent  =
+        pos.altitude !== null && pos.altitude !== undefined ? pos.altitude.toFixed(1) + ' m' : '--';
+    document.getElementById('gnss-speed').textContent =
+        (pos.speed_kmh || 0).toFixed(1) + ' km/h';
+    document.getElementById('gnss-course').textContent =
+        (pos.course || 0).toFixed(1) + '°';
+    document.getElementById('gnss-utc').textContent = pos.utc_time || '--';
+    const sorted = sats.slice().sort(function(a, b){ return (b.snr || 0) - (a.snr || 0); });
+    let satHtml = '';
+    sorted.forEach(function(sat){
+        const color = CONSTELLATION_COLORS[sat.constellation] || '#9ca3af';
+        satHtml += '<div class="sat-item">' +
+            '<span class="sat-dot" style="background:' + color + '"></span>' +
+            '<span class="sat-prn">' + escapeHtml(sat.constellation) + ' #' + sat.prn + '</span>' +
+            '<span class="sat-info">EL ' + sat.elevation + '° / AZ ' + sat.azimuth + '°</span>' +
+            '<span class="sat-snr">' + (sat.snr > 0 ? sat.snr + 'dB' : '无') + '</span>' +
+        '</div>';
+    });
+    document.getElementById('gnss-sat-list').innerHTML = satHtml ||
+        '<div style="color:#64748b;font-size:12.5px;text-align:center;padding:10px;">暂无卫星数据</div>';
+}
+async function fetchLidar(){
+    try {
+        const r = await fetch('/api/asst_drive/lidar');
+        const d = await r.json();
+        drawLidar(d);
+    } catch(e){ console.warn('lidar fetch error', e); }
+}
+async function fetchGnss(){
+    try {
+        const r = await fetch('/api/asst_drive/gnss');
+        const d = await r.json();
+        drawGnss(d);
+    } catch(e){ console.warn('gnss fetch error', e); }
+}
+function visionLoop(){
+    if (window._lastVisionData) drawVision(window._lastVisionData);
+    requestAnimationFrame(visionLoop);
+}
+async function visionPoll(){
+    try {
+        const r = await fetch('/api/asst_drive/vision');
+        window._lastVisionData = await r.json();
+    } catch(e){}
+}
+window.addEventListener('load', function(){
+    fetchLidar(); fetchGnss(); visionPoll();
+    setInterval(fetchLidar, 300);
+    setInterval(fetchGnss, 2000);
+    setInterval(visionPoll, 1000);
+    visionLoop();
+});
+window.addEventListener('resize', function(){
+    fetchLidar(); fetchGnss();
+    if (window._lastVisionData) drawVision(window._lastVisionData);
+});
+</script>
+</body>
+</html>

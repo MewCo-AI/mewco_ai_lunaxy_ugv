@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <link rel="icon" type="image/png" href="/api/static/logo.png"/>
+    <title>登录 - 弦月UGV</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;}
+        html,body{height:100%;overflow:hidden;}
+        body{display:flex;align-items:center;justify-content:center;background-image:url('/api/static/wallpaper/daytime.jpg');background-size:cover;background-position:center;background-repeat:no-repeat;color:#fff;position:relative;}
+        .overlay{position:fixed;inset:0;background:linear-gradient(135deg,rgba(15,23,42,0.55) 0%,rgba(30,41,59,0.45) 50%,rgba(15,23,42,0.65) 100%);}
+        .login-box{position:relative;z-index:10;width:92%;max-width:420px;padding:44px 38px 34px;background:rgba(15,23,42,0.62);border:1px solid rgba(255,255,255,0.15);border-radius:24px;box-shadow:0 24px 80px rgba(0,0,0,0.55),inset 0 1px 0 rgba(255,255,255,0.08);}
+        
+        .brand{display:flex;flex-direction:column;align-items:center;margin-bottom:26px;}
+        .logo{width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,#3b82f6,#1d4ed8);display:flex;align-items:center;justify-content:center;overflow:hidden;box-shadow:0 8px 26px rgba(59,130,246,0.5);margin-bottom:14px;}
+        .logo img{width:58px;height:58px;object-fit:cover;}
+        .title{font-size:22px;font-weight:600;letter-spacing:1px;margin-bottom:6px;}
+        .subtitle{font-size:13px;color:#94a3b8;letter-spacing:.5px;}
+        .field{margin-bottom:16px;}
+        .field-label{font-size:12.5px;color:#94a3b8;margin-bottom:8px;display:block;letter-spacing:.3px;}
+        .input-wrap{position:relative;display:flex;align-items:center;}
+        .input-icon{position:absolute;left:15px;font-size:16px;opacity:.75;pointer-events:none;}
+        input[type="password"],input[type="text"]{width:100%;height:52px;padding:0 46px 0 44px;font-size:16px;color:#fff;background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.16);border-radius:14px;outline:none;transition:all .2s ease;font-family:inherit;letter-spacing:1px;}
+        input[type="password"]:focus,input[type="text"]:focus{border-color:#3b82f6;background:rgba(59,130,246,0.12);box-shadow:0 0 0 4px rgba(59,130,246,0.15);}
+        input::placeholder{color:rgba(255,255,255,0.35);letter-spacing:0;}
+        .toggle-eye{position:absolute;right:12px;width:32px;height:32px;border:none;border-radius:8px;background:transparent;color:#94a3b8;font-size:17px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;}
+        .toggle-eye:hover{background:rgba(255,255,255,0.1);color:#fff;}
+        .error-msg{min-height:20px;margin-bottom:12px;font-size:13px;color:#f87171;opacity:0;transform:translateY(-4px);transition:all .22s ease;}
+        .error-msg.show{opacity:1;transform:none;}
+        .login-btn{width:100%;height:52px;border:none;border-radius:14px;background:linear-gradient(135deg,#3b82f6,#1d4ed8);color:#fff;font-size:16px;font-weight:600;letter-spacing:2px;cursor:pointer;transition:all .2s ease;box-shadow:0 8px 24px rgba(59,130,246,0.35);font-family:inherit;display:flex;align-items:center;justify-content:center;gap:8px;}
+        .login-btn:hover{transform:translateY(-1px);box-shadow:0 12px 30px rgba(59,130,246,0.5);}
+        .login-btn:active{transform:scale(0.98);}
+        .login-btn:disabled{opacity:.65;cursor:not-allowed;transform:none;}
+        .spinner{width:16px;height:16px;border:2.5px solid rgba(255,255,255,0.35);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;}
+        @keyframes spin{to{transform:rotate(360deg);}}
+        .forgot-pw{display:block;width:fit-content;margin:14px 2px 0 auto;font-size:12.5px;color:#94a3b8;letter-spacing:.3px;cursor:pointer;user-select:none;text-decoration:underline;text-underline-offset:3px;transition:color .2s ease;-webkit-tap-highlight-color:transparent;}
+        .forgot-pw:hover{color:#60a5fa;}
+        .forgot-pw:active{color:#3b82f6;}
+        .footer{margin-top:22px;text-align:center;font-size:11.5px;color:rgba(255,255,255,0.4);line-height:1.7;letter-spacing:.3px;}
+        .datetime{position:fixed;top:36px;right:44px;z-index:11;text-align:right;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,0.6);pointer-events:none;}
+        .dt-time{font-size:52px;font-weight:300;letter-spacing:2px;line-height:1.1;}
+        .dt-date{font-size:20px;font-weight:400;opacity:.9;margin-top:4px;}
+        .modal-overlay{position:fixed;inset:0;z-index:999;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(15,23,42,0.62);opacity:0;visibility:hidden;transition:opacity .22s ease,visibility .22s ease;}
+        .modal-overlay.active{opacity:1;visibility:visible;}
+        .modal-box{width:100%;max-width:400px;padding:28px 26px 22px;background:rgba(15,23,42,0.94);border:1px solid rgba(255,255,255,0.15);border-radius:20px;box-shadow:0 24px 70px rgba(0,0,0,0.6),inset 0 1px 0 rgba(255,255,255,0.08);transform:scale(.92) translateY(12px);transition:transform .25s cubic-bezier(.2,.9,.3,1);}
+        .modal-overlay.active .modal-box{transform:scale(1) translateY(0);}
+        .modal-box h3{font-size:17px;font-weight:600;color:#fff;margin-bottom:14px;display:flex;align-items:center;gap:8px;letter-spacing:.5px;}
+        .modal-box h3 span{font-size:19px;}
+        .modal-box p{font-size:13.5px;line-height:1.75;color:#cbd5e1;margin-bottom:9px;}
+        .modal-box code{display:inline-block;background:rgba(59,130,246,0.16);border:1px solid rgba(59,130,246,0.28);padding:1px 7px;border-radius:6px;font-family:Consolas,Monaco,monospace;font-size:12.5px;color:#93c5fd;word-break:break-all;}
+        .modal-footer{display:flex;justify-content:flex-end;margin-top:20px;}
+        .modal-close-btn{padding:9px 24px;border:none;border-radius:10px;background:linear-gradient(135deg,#3b82f6,#1d4ed8);color:#fff;font-size:14px;font-weight:600;letter-spacing:1px;cursor:pointer;font-family:inherit;box-shadow:0 6px 18px rgba(59,130,246,0.35);transition:all .2s ease;}
+        .modal-close-btn:hover{transform:translateY(-1px);box-shadow:0 10px 24px rgba(59,130,246,0.5);}
+        .modal-close-btn:active{transform:scale(.97);}
+        @media (max-width:600px){
+            .datetime{top:20px;right:22px;}
+            .dt-time{font-size:36px;}
+            .dt-date{font-size:15px;}
+            .login-box{padding:34px 26px 26px;}
+            .title{font-size:20px;}
+            .forgot-pw{font-size:12px;}
+            .modal-box{padding:22px 18px 18px;border-radius:16px;}
+            .modal-box p{font-size:13px;}
+        }
+    </style>
+    <link rel="stylesheet" href="/dist/css/icons.css">
+    <script src="/dist/js/icons.js"></script>
+</head>
+<body>
+    <div class="overlay"></div>
+    <div class="datetime">
+        <div class="dt-time" id="dtTime">--:--</div>
+        <div class="dt-date" id="dtDate">--/--</div>
+    </div>
+    <div class="login-box">
+        <div class="brand">
+            <div class="logo">
+                <img src="/api/static/logo.png" alt="logo" onerror="this.style.display='none';this.parentElement.textContent='\ue040'">
+            </div>
+            <div class="title">Lunaxy UGV 车机</div>
+            <div class="subtitle">MewCo OS 4.5</div>
+        </div>
+        <form id="loginForm" autocomplete="off" onsubmit="return false;">
+            <div class="field">
+                <label class="field-label" for="pwdInput">车机密码</label>
+                <div class="input-wrap">
+                    <span class="input-icon"><svg class="icon"><use href="/dist/assets/icons.svg#lock"></use></svg></span>
+                    <input type="password" id="pwdInput" placeholder="请输入车机密码" maxlength="64" autocomplete="current-password">
+                    <button type="button" class="toggle-eye" id="eyeBtn" title="显示/隐藏密码"><svg class="icon"><use href="/dist/assets/icons.svg#eye"></use></svg></button>
+                </div>
+            </div>
+            <div class="error-msg" id="errMsg"></div>
+            <button type="submit" class="login-btn" id="loginBtn">
+                <span id="btnText">登 录</span>
+            </button>
+        </form>
+        <div class="forgot-pw" id="forgotPasswordBtn">忘记密码？</div>
+        <div class="footer">
+            © 枫云智能(MewCo-AI)工作室 · 弦月小车<br>
+            默认密码：mewco168
+        </div>
+    </div>
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+            <h3 id="modalTitle"><span><svg class="icon"><use href="/dist/assets/icons.svg#key"></use></svg></span> 忘记密码</h3>
+            <p>请前往车机安装目录，打开以下文件查看当前密码：</p>
+            <p><code>data/db/config.json</code></p>
+            <p>滑动到文件最底部，找到 <code>device_password</code> 字段即可查看当前密码。</p>
+            <div class="modal-footer">
+                <button type="button" class="modal-close-btn" id="modalCloseBtn">知道了</button>
+            </div>
+        </div>
+    </div>
+    <script>
+        var pwdInput = document.getElementById('pwdInput');
+        var eyeBtn = document.getElementById('eyeBtn');
+        var loginBtn = document.getElementById('loginBtn');
+        var btnText = document.getElementById('btnText');
+        var errMsg = document.getElementById('errMsg');
+        var submitting = false;
+        function showError(msg){
+            errMsg.textContent = msg || '';
+            errMsg.classList.toggle('show', !!msg);
+        }
+        function updateClock(){
+            var now = new Date();
+            var hh = String(now.getHours()).padStart(2,'0');
+            var mm = String(now.getMinutes()).padStart(2,'0');
+            document.getElementById('dtTime').textContent = hh + ':' + mm;
+            var wd = ['周日','周一','周二','周三','周四','周五','周六'][now.getDay()];
+            document.getElementById('dtDate').textContent = wd + ' ' + (now.getMonth()+1) + '/' + now.getDate();
+        }
+        updateClock();
+        setInterval(updateClock, 1000);
+        eyeBtn.addEventListener('click', function(){
+            if (pwdInput.type === 'password'){
+                pwdInput.type = 'text';
+                eyeBtn.innerHTML = ico('eye-off');
+                eyeBtn.title = '隐藏密码';
+            } else {
+                pwdInput.type = 'password';
+                eyeBtn.innerHTML = ico('eye');
+                eyeBtn.title = '显示密码';
+            }
+            pwdInput.focus();
+        });
+        async function doLogin(){
+            if (submitting) return;
+            var pwd = pwdInput.value;
+            if (!pwd){
+                showError('请输入车机密码');
+                pwdInput.focus();
+                return;
+            }
+            submitting = true;
+            loginBtn.disabled = true;
+            btnText.innerHTML = '<span class="spinner"></span>&nbsp;登录中...';
+            showError('');
+            try {
+                var res = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ password: pwd })
+                });
+                var data = await res.json();
+                if (data && data.status === 'success'){
+                    btnText.textContent = '\ue013 登录成功';
+                    setTimeout(function(){ window.location.href = '/'; }, 350);
+                    return;
+                }
+                showError((data && data.message) || '密码错误，请重试');
+                pwdInput.select();
+            } catch (e){
+                showError('网络错误，请稍后重试');
+            } finally {
+                submitting = false;
+                loginBtn.disabled = false;
+                if (btnText.textContent.indexOf('登录成功') === -1){
+                    btnText.textContent = '登 录';
+                }
+            }
+        }
+        document.getElementById('loginForm').addEventListener('submit', function(e){
+            e.preventDefault();
+            doLogin();
+        });
+        loginBtn.addEventListener('click', function(e){
+            e.preventDefault();
+            doLogin();
+        });
+        pwdInput.addEventListener('keydown', function(e){
+            if (e.key === 'Enter'){
+                e.preventDefault();
+                doLogin();
+            }
+        });
+        pwdInput.addEventListener('input', function(){ showError(''); });
+        window.addEventListener('load', function(){
+            setTimeout(function(){ pwdInput.focus(); }, 150);
+        });
+        var modalOverlay = document.getElementById('modalOverlay');
+        var forgotPasswordBtn = document.getElementById('forgotPasswordBtn');
+        var modalCloseBtn = document.getElementById('modalCloseBtn');
+        function openModal(){
+            modalOverlay.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+        function closeModal(){
+            modalOverlay.classList.remove('active');
+            document.body.style.overflow = '';
+        }
+        forgotPasswordBtn.addEventListener('click', openModal);
+        modalCloseBtn.addEventListener('click', closeModal);
+        modalOverlay.addEventListener('click', function(e){
+            if (e.target === modalOverlay) closeModal();
+        });
+        document.addEventListener('keydown', function(e){
+            if (e.key === 'Escape' && modalOverlay.classList.contains('active')){
+                closeModal();
+            }
+        });
+    </script>
+</body>
+</html>

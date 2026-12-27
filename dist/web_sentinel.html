@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<link rel="icon" type="image/png" href="/api/icon/sentinel.png"/>
+<title>哨兵模式 - 弦月UGV</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;}
+body{background:linear-gradient(135deg,#0f172a 0%,#1e293b 50%,#0f172a 100%);color:#fff;min-height:100vh;padding:20px;}
+.container{max-width:1100px;margin:0 auto;}
+h1{text-align:center;font-size:24px;margin-bottom:20px;display:flex;align-items:center;justify-content:center;gap:10px;}
+.card{background:rgba(30,41,59,0.7);border:1px solid rgba(255,255,255,0.1);border-radius:20px;padding:20px;margin-bottom:20px;}
+.row{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid rgba(255,255,255,0.06);}
+.row:last-child{border-bottom:none;}
+.title{font-size:15px;font-weight:600;}
+.sub{font-size:12.5px;color:#94a3b8;margin-top:4px;}
+.toggle{width:52px;height:30px;background:#334155;border-radius:16px;position:relative;cursor:pointer;transition:background .25s;flex-shrink:0;}
+.toggle.on{background:#10b981;}
+.toggle::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .25s;}
+.toggle.on::after{transform:translateX(22px);}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;}
+.snap{background:rgba(0,0,0,0.3);border-radius:14px;overflow:hidden;position:relative;cursor:pointer;transition:transform .2s;}
+.snap:hover{transform:scale(1.02);}
+.snap img{width:100%;height:120px;object-fit:cover;display:block;}
+.snap .meta{font-size:11px;color:#94a3b8;padding:6px 8px;}
+.snap .del{position:absolute;top:6px;right:6px;background:rgba(239,68,68,0.9);color:#fff;border:none;border-radius:50%;width:26px;height:26px;cursor:pointer;font-size:12px;}
+.empty{text-align:center;color:#64748b;padding:40px 10px;font-size:13.5px;}
+.toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%) translateY(12px);background:rgba(16,185,129,0.95);color:#fff;padding:12px 24px;border-radius:12px;font-size:14px;z-index:9999;opacity:0;transition:all .28s ease;pointer-events:none;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+.toast.error{background:rgba(239,68,68,0.95);}
+.back-btn{position:fixed;top:20px;right:20px;font-size:28px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);border-radius:50%;width:48px;height:48px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#fff;text-decoration:none;z-index:1000;}
+        .back-btn:hover{background:rgba(255,255,255,0.2);transform:scale(1.05);}
+        .card{transition:border-color .3s ease,box-shadow .3s ease;}
+        
+        
+        .card:hover{border-color:rgba(96,165,250,.22);box-shadow:0 10px 30px rgba(0,0,0,.28);}
+        .toggle{transition:background .25s ease,box-shadow .25s ease;}
+        .toggle.on{box-shadow:0 0 0 3px rgba(16,185,129,.16),0 0 16px rgba(16,185,129,.35);}
+        .toggle::after{transition:transform .28s cubic-bezier(.34,1.56,.64,1);}
+        .snap:hover{transform:translateY(-2px) scale(1.015);box-shadow:0 12px 26px rgba(0,0,0,.35);}
+        .snap .del{transition:transform .18s ease,background .2s ease;}
+        .snap .del:hover{transform:scale(1.1);}
+</style>
+    <link rel="stylesheet" href="/dist/css/icons.css">
+    <script src="/dist/js/icons.js"></script>
+</head>
+<body>
+<a href="javascript:window.close()" class="back-btn"><svg class="icon"><use href="/dist/assets/icons.svg#back"></use></svg></a>
+<div class="container">
+    <h1><img src="/api/icon/sentinel.png" alt="" style="width:26px;height:26px;object-fit:contain;"> 哨兵模式</h1>
+    <div class="card">
+        <div class="row">
+            <div>
+                <div class="title">哨兵模式开关</div>
+                <div class="sub">P档时检测到人或车过近时自动拍照</div>
+            </div>
+            <div class="toggle" id="sentinelToggle" onclick="toggleSentinel()"></div>
+        </div>
+        <div class="row">
+            <div>
+                <div class="title">当前状态</div>
+                <div class="sub" id="stateText">未开启</div>
+            </div>
+        </div>
+    </div>
+    <div class="card">
+        <div class="title" style="margin-bottom:14px;"><svg class="icon"><use href="/dist/assets/icons.svg#camera"></use></svg> 本地截图管理</div>
+        <div class="grid" id="snapGrid"><div class="empty">暂无截图</div></div>
+    </div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+var enabled = false;
+function toast(msg, isError){
+    var el = document.getElementById('toast');
+    el.textContent = msg;
+    el.className = 'toast show' + (isError ? ' error' : '');
+    clearTimeout(el._t);
+    el._t = setTimeout(function(){ el.className = 'toast'; }, 2200);
+}
+function loadStatus(){
+    fetch('/api/sentinel/status').then(function(r){return r.json();}).then(function(d){
+        enabled = !!d.enabled;
+        document.getElementById('sentinelToggle').classList.toggle('on', enabled);
+        document.getElementById('stateText').textContent = enabled ? '\ue022 监控中' : '\ue023 未开启';
+    });
+}
+function toggleSentinel(){
+    var next = !enabled;
+    fetch('/api/sentinel/toggle', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({enabled: next})
+    }).then(function(r){return r.json();}).then(function(d){
+        if (d.status === 'success') {
+            enabled = d.enabled;
+            document.getElementById('sentinelToggle').classList.toggle('on', enabled);
+            document.getElementById('stateText').textContent = enabled ? '\ue022 监控中' : '\ue023 未开启';
+            toast(enabled ? '哨兵模式已开启' : '哨兵模式已关闭');
+        } else {
+            toast('操作失败', true);
+        }
+    });
+}
+function loadSnapshots(){
+    fetch('/api/sentinel/snapshots').then(function(r){return r.json();}).then(function(d){
+        var list = d.snapshots || [];
+        var grid = document.getElementById('snapGrid');
+        if (!list.length) { grid.innerHTML = '<div class="empty">暂无截图</div>'; return; }
+        var html = '';
+        list.forEach(function(s){
+            var dt = new Date(s.mtime * 1000);
+            var timeStr = dt.toLocaleString('zh-CN');
+            html += '<div class="snap">' +
+                '<button class="del" onclick="deleteSnap(event, \'' + s.filename + '\')">\ue019</button>' +
+                '<img src="' + s.url + '" onclick="window.open(\'' + s.url + '\', \'_blank\')">' +
+                '<div class="meta">' + timeStr + '</div>' +
+            '</div>';
+        });
+        grid.innerHTML = html;
+    });
+}
+function deleteSnap(e, name){
+    e.stopPropagation();
+    if (!confirm('确定删除这张截图吗？')) return;
+    fetch('/api/sentinel/snapshot/' + encodeURIComponent(name), {method:'DELETE'})
+        .then(function(r){return r.json();}).then(function(d){
+            if (d.status === 'success') { toast('已删除'); loadSnapshots(); }
+            else { toast('删除失败', true); }
+        });
+}
+loadStatus();
+loadSnapshots();
+setInterval(loadSnapshots, 15000);
+</script>
+</body>
+</html>
