@@ -1,0 +1,135 @@
+{
+  "shortcuts": [
+    {
+      "name": "原地测试",
+      "icon": "⚡",
+      "steps": [
+        {
+          "type": "horn",
+          "params": {}
+        },
+        {
+          "type": "unpark",
+          "params": {}
+        },
+        {
+          "type": "left",
+          "params": {
+            "gear": 2
+          }
+        },
+        {
+          "type": "wait",
+          "params": {
+            "seconds": 3.0
+          }
+        },
+        {
+          "type": "right",
+          "params": {
+            "gear": 2
+          }
+        },
+        {
+          "type": "wait",
+          "params": {
+            "seconds": 3.0
+          }
+        },
+        {
+          "type": "left",
+          "params": {
+            "gear": 2
+          }
+        },
+        {
+          "type": "wait",
+          "params": {
+            "seconds": 3.0
+          }
+        },
+        {
+          "type": "right",
+          "params": {
+            "gear": 2
+          }
+        },
+        {
+          "type": "wait",
+          "params": {
+            "seconds": 3.0
+          }
+        },
+        {
+          "type": "stop",
+          "params": {}
+        },
+        {
+          "type": "horn",
+          "params": {}
+        }
+      ],
+      "updated": 1797865981
+    },
+    {
+      "name": "定点巡航",
+      "icon": "",
+      "steps": [
+        {
+          "type": "forward",
+          "params": {
+            "gear": 1
+          }
+        },
+        {
+          "type": "wait",
+          "params": {
+            "seconds": 3.0
+          }
+        },
+        {
+          "type": "right",
+          "params": {
+            "gear": 2
+          }
+        },
+        {
+          "type": "wait",
+          "params": {
+            "seconds": 3.0
+          }
+        },
+        {
+          "type": "right",
+          "params": {
+            "gear": 2
+          }
+        },
+        {
+          "type": "wait",
+          "params": {
+            "seconds": 3.0
+          }
+        },
+        {
+          "type": "right",
+          "params": {
+            "gear": 2
+          }
+        },
+        {
+          "type": "wait",
+          "params": {
+            "seconds": 3.0
+          }
+        },
+        {
+          "type": "stop",
+          "params": {}
+        }
+      ],
+      "updated": 1797865981
+    }
+  ],
+  "updated": 1797865981
+}
